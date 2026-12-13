@@ -541,19 +541,36 @@ main{padding:28px 24px 48px;max-width:1200px;margin:0 auto}
 <div class="page" id="page-asistente">
   <div class="avisos-fin"></div>
   <div class="pg-title">Asistente</div>
-  <p class="pg-sub">Dile lo que necesitas por voz o escribiendolo</p>
+  <p class="pg-sub">Háblale o escríbele: calcula piezas, suma, quita o pone el IVA, une presupuestos y apunta notas. Di "ayuda" para ver ejemplos.</p>
 
   <div class="card">
     <div id="as-chat" style="min-height:180px;max-height:50vh;overflow-y:auto;margin-bottom:12px"></div>
-    <div style="display:flex;gap:8px;margin-bottom:10px">
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
       <button class="btn btn-primary" id="as-mic" onclick="asist_mic()" style="flex:0 0 auto">Hablar</button>
-      <input id="as-input" placeholder="Ej: corredera 1400 por 1200 climalit con persiana" style="flex:1" onkeydown="if(event.key==='Enter'){asist_enviar();}">
+      <input id="as-input" placeholder="Ej: corredera 2 hojas 1400 por 1200 climalit con persiana" style="flex:1 1 200px" onkeydown="if(event.key==='Enter'){asist_enviar();}">
       <button class="btn" onclick="asist_enviar()">Enviar</button>
+      <button class="btn" onclick="asist_repetir()" title="Escuchar la ultima respuesta">&#128266;</button>
     </div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
-      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--text);margin:0"><input type="checkbox" id="as-cliente" style="width:auto;margin:0"> Modo cliente (sin costes ni beneficio, con mensaje para enviar)</label>
-      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--text);margin:0"><input type="checkbox" id="as-voz" style="width:auto;margin:0"> Respuesta hablada</label>
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--text);margin:0"><input type="checkbox" id="as-cliente" style="width:auto;margin:0"> Modo cliente (sin costes ni beneficio)</label>
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--text);margin:0"><input type="checkbox" id="as-voz" style="width:auto;margin:0" onchange="asist_vozGuardar()"> Respuesta hablada</label>
     </div>
+    <div class="ts" style="margin-top:8px">Si el botón Hablar no funciona en el iPhone, toca la caja de texto y usa el micrófono del teclado.</div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div class="ct" style="margin:0">Cuenta actual</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="asist_ejecutar('guarda el presupuesto')">Guardar como presupuesto</button>
+        <button class="btn btn-sm btn-red" onclick="asist_ejecutar('borra todo')">Vaciar</button>
+      </div>
+    </div>
+    <div id="as-cuenta"></div>
+  </div>
+
+  <div class="card">
+    <details><summary style="font-weight:700">Usarlo con Siri en el iPhone ("Oye Siri, Taller")</summary><div id="as-siri" style="margin-top:10px"></div></details>
   </div>
 
   <div class="card">
@@ -888,18 +905,7 @@ main{padding:28px 24px 48px;max-width:1200px;margin:0 auto}
           <option>Seguridad</option><option>Laminado</option><option>Doble Cámara</option>
         </select>
       </div>
-      <div class="fg"><label>Precio de COSTE (€/m², lo que te cuesta a ti)</label><input id="cr-precio" type="number" step="0.01" placeholder="32" oninput="cr_preview()"></div>
-    </div>
-    <div class="g3">
-      <div class="fg"><label>Como se cobra al cliente</label>
-        <select id="cr-modo" onchange="cr_modoChange()">
-          <option value="margen120">Coste + 120% de margen (+ IVA aparte)</option>
-          <option value="fijo">Precio final fijo (+ IVA aparte), no depende del coste</option>
-          <option value="x2">Coste x2 (+ IVA aparte)</option>
-        </select>
-      </div>
-      <div class="fg" id="cr-ventafija-fg" style="display:none"><label>Precio final al cliente (€/m², sin IVA)</label><input id="cr-ventafija" type="number" step="0.01" placeholder="50" oninput="cr_preview()"></div>
-      <div class="fg"><label>&nbsp;</label><div class="ts" id="cr-preview" style="padding-top:8px"></div></div>
+      <div class="fg"><label>Precio (€/m²)</label><input id="cr-precio" type="number" placeholder="32"></div>
     </div>
     <button class="btn btn-primary" onclick="cr_add()">Añadir Cristal</button>
   </div>
@@ -1253,6 +1259,7 @@ main{padding:28px 24px 48px;max-width:1200px;margin:0 auto}
       <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:4px"></span>Presupuestos</span>
       <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:4px"></span>Instalar</span>
       <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#9333ea;margin-right:4px"></span>Arreglar</span>
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;margin-right:4px"></span>Recordatorio</span>
     </div>
     <div class="sep"></div>
     <div id="ag-dia-detalle"></div>
@@ -1268,6 +1275,7 @@ main{padding:28px 24px 48px;max-width:1200px;margin:0 auto}
           <option value="instalar">Instalar</option>
           <option value="arreglar">Arreglar</option>
           <option value="fabricar">Fabricar en Taller</option>
+          <option value="recordatorio">Recordatorio</option>
         </select>
       </div>
       <div class="fg"><label>Cliente</label><input id="ag-cliente" placeholder="Nombre del cliente"></div>
@@ -1426,44 +1434,26 @@ let tarifasExtra = {
 };
 
 let cristalesTarifa = [
-  {id:'crv6', nombre:'4/6/4', categoria:'Climalit', precio:32, modo:'margen120'},
-  {id:'crv7', nombre:'4/6/Carglas', categoria:'Climalit', precio:39, modo:'margen120'},
-  {id:'crv8', nombre:'4/6/Sun', categoria:'Climalit', precio:42, modo:'margen120'},
-  {id:'crv9', nombre:'Sun/6/Carglas', categoria:'Climalit', precio:50, modo:'margen120'},
-  {id:'crv10', nombre:'Simple', categoria:'Simple', precio:14, modo:'fijo', ventaFija:50},
-  {id:'crv11', nombre:'Simple Carglas', categoria:'Simple', precio:19, modo:'fijo', ventaFija:60},
-  {id:'crv12', nombre:'Laminado 3+3', categoria:'Laminado', precio:31, modo:'x2'}
+  {id:'crv1', nombre:'Climalit normal', categoria:'Climalit', precio:30},
+  {id:'crv2', nombre:'Climalit Carglass', categoria:'Climalit', precio:38},
+  {id:'crv3', nombre:'Simple', categoria:'Simple', precio:14},
+  {id:'crv4', nombre:'Simple Carglass', categoria:'Simple', precio:19},
+  {id:'crv5', nombre:'Laminado 3+3', categoria:'Laminado', precio:31}
 ];
-// Cristales: "modo" decide como se calcula el precio sin IVA al cliente a partir del precio de COSTE (campo precio):
-//  - 'x2'      -> venta = coste x2 (formula antigua)
-//  - 'margen120' -> venta = coste + 120% de coste (coste x 2,2). Ej: coste 32 -> venta 70,40 (+ IVA aparte)
-//  - 'fijo'    -> venta = ventaFija (precio final al cliente SIN IVA), no depende del coste. El coste solo sirve para tu contabilidad interna.
-// Minimo 0,7 m2 por pieza de cristal.
-var CRISTALES_V75 = JSON.parse(JSON.stringify(cristalesTarifa));
-function cristal_infoNombre(nombre){
-  return (cristalesTarifa||[]).concat(materialesTarifa||[]).find(function(x){return x.nombre===nombre;}) || null;
-}
-// Precio de venta (sin IVA) por m2 de un cristal, segun su "modo". precioCoste es el €/m2 de coste ya guardado en la pieza (por si la tarifa cambio despues).
-function cristal_ventaM2(nombre, precioCoste){
-  var c = cristal_infoNombre(nombre);
-  var coste = (precioCoste!==undefined && precioCoste!==null) ? precioCoste : (c ? c.precio : 0);
-  if(c && c.modo==='fijo') return (c.ventaFija!==undefined ? c.ventaFija : coste*2);
-  if(c && c.modo==='margen120') return coste*2.2;
-  return coste*2;
-}
-// Equivalencia entre nombres antiguos (de cualquier version anterior) y los tipos de cristal actuales (para recalcular presupuestos ya hechos)
+// Cristales: precio de COSTE por m2 (el cliente paga el doble). Minimo 0,7 m2 por pieza.
+var CRISTALES_V68 = JSON.parse(JSON.stringify(cristalesTarifa));
+// Equivalencia entre nombres antiguos y los nuevos (para recalcular presupuestos ya hechos)
 function cristal_nuevoDe(nombre){
   var t = String(nombre||'').toLowerCase();
-  var n = function(nom){ return cristalesTarifa.find(function(c){return c.nombre===nom;}) || null; };
+  var n = function(nom){ return CRISTALES_V68.find(function(c){return c.nombre===nom;}) || null; };
   if(!t) return null;
-  var exacto = cristalesTarifa.find(function(c){return c.nombre.toLowerCase()===t;});
-  if(exacto) return exacto;
-  var sun = /sun/.test(t), carglas = /carglas/.test(t), simple = /simple/.test(t), laminad = /laminad|seguridad|3\+3|4\+4/.test(t);
-  if(laminad) return n('Laminado 3+3');
-  if(simple) return carglas ? n('Simple Carglas') : n('Simple');
-  if(sun) return carglas ? n('Sun/6/Carglas') : n('4/6/Sun');
-  if(carglas) return n('4/6/Carglas');
-  return n('4/6/4');
+  if(/carglas/.test(t) && /climalit|doble|4\/|camara|cámara/.test(t)) return n('Climalit Carglass');
+  if(/carglas/.test(t) && /simple/.test(t)) return n('Simple Carglass');
+  if(/carglas/.test(t)) return n('Climalit Carglass');
+  if(/laminad|seguridad|3\+3|4\+4/.test(t)) return n('Laminado 3+3');
+  if(/climalit|doble|4\/|camara|cámara/.test(t)) return n('Climalit normal');
+  if(/simple|4 ?mm|6 ?mm/.test(t)) return n('Simple');
+  return CRISTALES_V68.find(function(c){return c.nombre.toLowerCase()===t;}) || null;
 }
 
 let materialesTarifa = [
@@ -1754,7 +1744,7 @@ async function cargarNube(){
     if(window.clientes) clientes=window.clientes;
     if(window.inventarioAccesorios) inventarioAccesorios=window.inventarioAccesorios;
     if(window.notasPendientes) notasPendientes=window.notasPendientes;
-    try{ var _c68=asegurarTarifasV68(), _c75=asegurarTarifasV75(); if(_c68||_c75) guardar(); }catch(e){}
+    try{ if(asegurarTarifasV68()) guardar(); }catch(e){}
     fechas_baseline();
     window._lastSync = Date.now();
     tar_render();
@@ -1772,11 +1762,12 @@ async function cargarNube(){
     avisos_render();
     try{ pn_render(); }catch(e){}
   }
+  setTimeout(agente_ejecutarPendiente, 50);
 }
 
 // ==== NAVEGACION ====
 function sp(id){
-  try{ var _c68=asegurarTarifasV68(), _c75=asegurarTarifasV75(); if(_c68||_c75) guardar(); }catch(e){}
+  try{ if(asegurarTarifasV68()) guardar(); }catch(e){}
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   var pg=document.getElementById('page-'+id); if(pg) pg.classList.add('active');
   nav_pintar(id);
@@ -2243,7 +2234,7 @@ function pieza_base(sp){
       v.tipoCristal = sp.cristalNombre||'';
       v.precioM2 = sp.cristalPrecio||0;
       v.coste = v.m2Fact * v.piezas * v.precioM2;
-      v.venta = v.m2Fact * v.piezas * cristal_ventaM2(sp.cristalNombre, v.precioM2);
+      v.venta = v.coste*2;
       costeCristal += v.coste;
       cris.push(v);
     });
@@ -2383,15 +2374,6 @@ function wiz_calcAluminio(){
 function pieza_aplicarMO(pz, mo){
   var d = pz.desglose;
   var matC = pz.costeAluminio + pz.costeCristal + pz.costePersiana + (pz.costeExtras||0);
-  var ventaCristal;
-  if(d.cristales && d.cristales.length){
-    ventaCristal = 0;
-    d.cristales.forEach(function(v){ ventaCristal += (v.venta!==undefined ? v.venta : v.coste*2); });
-  } else {
-    ventaCristal = (pz.costeCristal||0)*2;
-  }
-  var ventaResto = (pz.costeAluminio + pz.costePersiana + (pz.costeExtras||0))*2;
-  var matVenta = ventaResto + ventaCristal;
   var osV = d.oscilo ? d.oscilo.venta : 0, osC = d.oscilo ? d.oscilo.coste : 0;
   var fab = mo.hfab*mo.pfab, inst = mo.hinst*mo.pinst;
   d.fab = {h:mo.hfab, p:mo.pfab, coste:fab, venta:fab};
@@ -2401,8 +2383,8 @@ function pieza_aplicarMO(pz, mo){
   pz.cantidad = mo.cant;
   pz.hfab = mo.hfab; pz.pfab = mo.pfab; pz.hinst = mo.hinst; pz.pinst = mo.pinst; pz.tipoColocacion = mo.tipoColocacion||'';
   pz.accVenta = mo.acc; pz.accCoste = mo.accC; pz.otros = mo.otros;
-  pz.matCoste = matC; pz.matVenta = matVenta;
-  pz.ventaUnit = matVenta + osV + fab + inst + mo.acc + mo.otros;
+  pz.matCoste = matC; pz.matVenta = matC*2;
+  pz.ventaUnit = matC*2 + osV + fab + inst + mo.acc + mo.otros;
   pz.costeUnit = matC + osC + fab + inst + mo.accC + mo.otros;
   pz.ventaTotal = pz.ventaUnit * mo.cant;
   pz.costeTotal = pz.costeUnit * mo.cant;
@@ -2812,7 +2794,6 @@ function asegurarTarifas750(){
   }
   if(asegurarGalisur()) cambio = true;
   if(asegurarTarifasV68()) cambio = true;
-  if(asegurarTarifasV75()) cambio = true;
   if(cambio){ try{ guardar(); }catch(e){} }
 }
 // Migracion unica: tarifas de persiana y cristales (costes) segun el dueno
@@ -2823,18 +2804,9 @@ function asegurarTarifasV68(){
   tarifasExtra.persianaMinM2 = 1.25;
   tarifasExtra.cristalMinM2 = 0.7;
   cristalesTarifa.length = 0;
-  CRISTALES_V75.forEach(function(c){ cristalesTarifa.push(JSON.parse(JSON.stringify(c))); });
+  CRISTALES_V68.forEach(function(c){ cristalesTarifa.push(JSON.parse(JSON.stringify(c))); });
   window.cristalesTarifa = cristalesTarifa;
   tarifasExtra.tarifasV68 = true;
-  return true;
-}
-// Migracion unica: nuevas tarifas de cristal (4/6/4, 4/6/Carglas, 4/6/Sun, Sun/6/Carglas a coste+120%+IVA; Simple y Simple Carglas a precio final fijo+IVA)
-function asegurarTarifasV75(){
-  if(tarifasExtra.tarifasV75) return false;
-  cristalesTarifa.length = 0;
-  CRISTALES_V75.forEach(function(c){ cristalesTarifa.push(JSON.parse(JSON.stringify(c))); });
-  window.cristalesTarifa = cristalesTarifa;
-  tarifasExtra.tarifasV75 = true;
   return true;
 }
 function refsCorredera(color){
@@ -3298,36 +3270,16 @@ function tar_guardarEmpresa(){
   alert('Datos de empresa guardados.');
 }
 
-function cr_modoChange(){
-  var modo = document.getElementById('cr-modo').value;
-  document.getElementById('cr-ventafija-fg').style.display = (modo==='fijo') ? '' : 'none';
-  cr_preview();
-}
-function cr_preview(){
-  var el = document.getElementById('cr-preview'); if(!el) return;
-  var modo = document.getElementById('cr-modo').value;
-  var precio = parseFloat(document.getElementById('cr-precio').value)||0;
-  var vf = parseFloat(document.getElementById('cr-ventafija').value)||0;
-  var venta = modo==='fijo' ? vf : (modo==='margen120' ? precio*2.2 : precio*2);
-  el.textContent = 'Al cliente: '+venta.toFixed(2)+' €/m² + IVA ('+(venta*1.21).toFixed(2)+' € con IVA)';
-}
 function cr_add(){
   var nombre = document.getElementById('cr-nombre').value.trim();
   var categoria = document.getElementById('cr-categoria').value;
   var precio = parseFloat(document.getElementById('cr-precio').value)||0;
-  var modo = document.getElementById('cr-modo').value;
-  var ventaFija = parseFloat(document.getElementById('cr-ventafija').value)||0;
-  if(!nombre){ alert('Ponle un nombre al cristal.'); return; }
-  if(modo==='fijo'){ if(!ventaFija){ alert('Indica el precio final al cliente.'); return; } }
-  else if(!precio){ alert('Indica el precio de coste.'); return; }
-  var c = {id:'cr'+Date.now(), nombre:nombre, categoria:categoria, precio:precio, modo:modo};
-  if(modo==='fijo') c.ventaFija = ventaFija;
-  cristalesTarifa.push(c);
+  if(!nombre || !precio){ alert('Rellena nombre y precio.'); return; }
+  cristalesTarifa.push({id:'cr'+Date.now(), nombre:nombre, categoria:categoria, precio:precio});
   guardar();
   cr_render();
   document.getElementById('cr-nombre').value='';
   document.getElementById('cr-precio').value='';
-  document.getElementById('cr-ventafija').value='';
 }
 
 function cr_del(id){
@@ -3341,12 +3293,9 @@ function cr_render(){
   var el = document.getElementById('tar-cristales-lista');
   if(!el) return;
   if(!cristalesTarifa.length){ el.innerHTML='<p class="ts">Sin tipos de cristal.</p>'; return; }
-  var modoLabel = {margen120:'Coste +120%', fijo:'Precio fijo', x2:'Coste x2'};
-  var html = '<table><thead><tr><th>Nombre</th><th>Categoría</th><th>Coste €/m²</th><th>Al cliente €/m²</th><th>Como se cobra</th><th></th></tr></thead><tbody>';
+  var html = '<table><thead><tr><th>Nombre</th><th>Categoría</th><th>Precio €/m²</th><th></th></tr></thead><tbody>';
   cristalesTarifa.forEach(function(c){
-    var modo = c.modo||'x2';
-    var venta = modo==='fijo' ? (c.ventaFija||0) : (modo==='margen120' ? c.precio*2.2 : c.precio*2);
-    html += '<tr><td>'+pn_esc(c.nombre)+'</td><td><span class="bdg bdg-b">'+(c.categoria||'—')+'</span></td><td class="mono">'+(modo==='fijo'?'—':c.precio.toFixed(2))+'</td><td class="mono" style="color:var(--accent);font-weight:700">'+venta.toFixed(2)+'</td><td class="ts">'+(modoLabel[modo]||modo)+'</td>';
+    html += '<tr><td>'+c.nombre+'</td><td><span class="bdg bdg-b">'+(c.categoria||'—')+'</span></td><td class="mono" style="color:var(--accent)">'+c.precio.toFixed(2)+'</td>';
     html += '<td><button class="btn btn-red btn-sm" onclick="cr_del(\''+c.id+'\')">✕</button></td></tr>';
   });
   html += '</tbody></table>';
@@ -3396,7 +3345,7 @@ function pres_recalcPieza(pz){
       d.cristales.forEach(function(v){
         v.m2Fact = Math.max(v.m2Real!==undefined ? v.m2Real : v.m2Fact, minM2);
         v.tipoCristal = nuevo.nombre; v.precioM2 = nuevo.precio;
-        v.coste = v.m2Fact*v.piezas*nuevo.precio; v.venta = v.m2Fact*v.piezas*cristal_ventaM2(nuevo.nombre, nuevo.precio); c += v.coste;
+        v.coste = v.m2Fact*v.piezas*nuevo.precio; v.venta = v.coste*2; c += v.coste;
       });
       pz.cristalNombre = nuevo.nombre; pz.cristalPrecio = nuevo.precio; pz.costeCristal = c;
     }
@@ -4948,12 +4897,12 @@ function alertas_render(){
 
 // ==== TOMAR NOTA ====
 function nota_tipoLabel(t){
-  var m = {presupuestar:'Presupuestar', arreglar:'Arreglar', fabricar:'Fabricar', instalar:'Instalar'};
+  var m = {presupuestar:'Presupuestar', arreglar:'Arreglar', fabricar:'Fabricar', instalar:'Instalar', medir:'Medir / Asesorar', recordatorio:'Recordatorio'};
   return m[t] || t;
 }
 function nota_tipoColor(t){
   // mismos colores que usa la Agenda para mantener coherencia visual
-  var m = {presupuestar:'#eab308', arreglar:'#9333ea', fabricar:'#2563eb', instalar:'#16a34a'};
+  var m = {presupuestar:'#eab308', arreglar:'#9333ea', fabricar:'#2563eb', instalar:'#16a34a', medir:'#eab308', recordatorio:'#64748b'};
   return m[t] || '#6b7280';
 }
 // Una nota se agenda con su mismo tipo (presupuestar, arreglar, fabricar, instalar)
@@ -5072,7 +5021,7 @@ function ag_lunesDeSemana(offset){
 }
 
 function ag_colorTipo(t){
-  var m = {fabricar:'#2563eb', medir:'#eab308', presupuestar:'#f97316', instalar:'#16a34a', arreglar:'#9333ea'};
+  var m = {fabricar:'#2563eb', medir:'#eab308', presupuestar:'#f97316', instalar:'#16a34a', arreglar:'#9333ea', recordatorio:'#64748b'};
   return m[t] || '#6b7280';
 }
 
@@ -5162,11 +5111,11 @@ function ag_del(id){
 }
 
 function ag_tipoLabel(t){
-  var m = {presupuestar:'Presupuestar', medir:'Medir / Asesorar', instalar:'Instalar', arreglar:'Arreglar', fabricar:'Fabricar en Taller'};
+  var m = {presupuestar:'Presupuestar', medir:'Medir / Asesorar', instalar:'Instalar', arreglar:'Arreglar', fabricar:'Fabricar en Taller', recordatorio:'Recordatorio'};
   return m[t] || t;
 }
 function ag_tipoColor(t){
-  var m = {presupuestar:'#f97316', medir:'var(--blue)', instalar:'var(--green)', arreglar:'var(--red)', fabricar:'var(--accent)'};
+  var m = {presupuestar:'#f97316', medir:'var(--blue)', instalar:'var(--green)', arreglar:'var(--red)', fabricar:'var(--accent)', recordatorio:'#64748b'};
   return m[t] || 'var(--text2)';
 }
 
@@ -5183,7 +5132,7 @@ function ag_renderLista(){
   if(!el) return;
   var hoy = fechaLocalStr();
   var base = agendaCitas.filter(function(a){ return agVerPasadas || a.fecha >= hoy; });
-  var tipos = [['todas','Todas'],['presupuestar','Presupuestar'],['medir','Medir / Asesorar'],['instalar','Instalar / Colocar'],['arreglar','Arreglar'],['fabricar','Fabricar en taller']];
+  var tipos = [['todas','Todas'],['presupuestar','Presupuestar'],['medir','Medir / Asesorar'],['instalar','Instalar / Colocar'],['arreglar','Arreglar'],['fabricar','Fabricar en taller'],['recordatorio','Recordatorios']];
   var fe = document.getElementById('ag-filtros');
   if(fe){
     var fh = '';
@@ -5643,40 +5592,55 @@ function asist_init(){
   var c = asist_cfg();
   var set = function(id, v){ var e = document.getElementById(id); if(e) e.value = v; };
   set('as-c-fab', c.horasFabHoja); set('as-c-inst', c.horasInst); set('as-c-accv', c.accVenta); set('as-c-accc', c.accCoste);
+  asist_vozCargar();
   if(!asLog.length){
-    asist_msg('bot', 'Hola. Dime por voz o texto, por ejemplo: "corredera 1400 por 1200 climalit con persiana". Tambien puedo apuntar notas, decirte el stock bajo, los trabajos pendientes o la agenda.');
+    asist_msg('bot', 'Hola. Dime una pieza ("corredera 2 hojas 1400 por 1200 climalit con persiana"), una cuenta ("suma las dos ultimas", "quitale el IVA a la ultima") o una nota ("apunta llamar a Distecglass el lunes"). Di "ayuda" para ver todo lo que se.', false);
   } else { asist_pintar(); }
+  cuenta_render();
+  asist_siriRender();
 }
 function asist_msg(who, html, plain){
+  var p = '';
+  if(who==='bot' && plain!==false){
+    p = plain || String(html).replace(/<[^>]+>/g,' ').replace(/&middot;/g,',').replace(/&[a-z]+;/g,' ').replace(/\s+/g,' ').trim();
+  }
   asLog.push({who:who, html:html});
+  if(asLog.length>60) asLog = asLog.slice(-60);
+  if(p) asUltimoPlain = p;
+  log_guardar();
   asist_pintar();
-  if(who==='bot' && plain!==false) asist_hablar(plain || html.replace(/<[^>]+>/g,' '));
+  if(p) asist_hablar(p);
 }
 function asist_pintar(){
   var el = document.getElementById('as-chat');
   if(!el) return;
   el.innerHTML = asLog.map(function(m){
     var yo = m.who==='yo';
-    return '<div style="display:flex;justify-content:'+(yo?'flex-end':'flex-start')+';margin-bottom:8px"><div style="max-width:88%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.4;'+(yo?'background:var(--accent);color:#fff':'background:var(--bg3)')+'">'+m.html+'</div></div>';
+    return '<div style="display:flex;justify-content:'+(yo?'flex-end':'flex-start')+';margin-bottom:8px"><div style="max-width:88%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.4;'+(yo?'background:var(--accent);color:#1c1505':'background:var(--bg3)')+'">'+m.html+'</div></div>';
   }).join('');
   el.scrollTop = el.scrollHeight;
 }
-function asist_hablar(texto){
+function asist_hablar(texto, forzar){
   var chk = document.getElementById('as-voz');
-  if(!chk || !chk.checked) return;
+  if(!forzar && (!chk || !chk.checked)) return;
   if(!('speechSynthesis' in window)) return;
   try{
     window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(String(texto).slice(0, 400));
+    var u = new SpeechSynthesisUtterance(String(texto).slice(0, 600));
     u.lang = 'es-ES';
     var vs = window.speechSynthesis.getVoices().filter(function(v){ return v.lang && v.lang.indexOf('es')===0; });
-    if(vs.length) u.voice = vs[0];
+    var ve = vs.filter(function(v){ return v.lang==='es-ES'; });
+    if(ve.length) u.voice = ve[0]; else if(vs.length) u.voice = vs[0];
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
+function asist_repetir(){
+  if(!asUltimoPlain){ asist_msg('bot','Todavia no te he dicho nada.', false); return; }
+  asist_hablar(asUltimoPlain, true);
+}
 function asist_mic(){
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR){ alert('Este navegador no permite dictado por voz. Prueba con Chrome o Safari, o escribe la orden.'); return; }
+  if(!SR){ alert('Aqui no puedo usar el microfono directamente. Toca la caja de texto y pulsa el microfono del teclado del iPhone para dictar.'); return; }
   var btn = document.getElementById('as-mic');
   if(asRec){ try{ asRec.stop(); }catch(e){} return; }
   asRec = new SR();
@@ -5689,7 +5653,9 @@ function asist_mic(){
     document.getElementById('as-input').value = txt;
     asist_enviar();
   };
-  asRec.onerror = function(){ };
+  asRec.onerror = function(ev){
+    if(ev && (ev.error==='not-allowed' || ev.error==='service-not-allowed')) alert('El microfono no tiene permiso aqui. Usa el microfono del teclado del iPhone para dictar.');
+  };
   asRec.onend = function(){ asRec = null; if(btn){ btn.style.background = ''; btn.textContent = 'Hablar'; } };
   try{ asRec.start(); }catch(e){ asRec = null; }
 }
@@ -5698,8 +5664,14 @@ function asist_enviar(){
   var txt = (inp.value||'').trim();
   if(!txt) return;
   inp.value = '';
-  asist_msg('yo', txt.replace(/</g,'&lt;'), false);
-  try{ asist_entender(txt); }catch(e){ asist_msg('bot', 'Algo ha fallado al procesar eso. Prueba a decirlo de otra forma.'); }
+  asist_ejecutar(txt);
+}
+function asist_ejecutar(txt){
+  txt = String(txt||'').trim();
+  if(!txt) return;
+  asist_msg('yo', pn_esc(txt), false);
+  try{ asist_entender(txt); }
+  catch(e){ try{ console.warn(e); }catch(e2){} asist_msg('bot', 'Algo ha fallado al procesar eso ('+pn_esc(e && e.message ? e.message : e)+'). Prueba a decirlo de otra forma.'); }
 }
 
 function asist_norm(t){
@@ -5719,14 +5691,28 @@ function asist_aMm(n){
 function asist_eur(n){ return n.toFixed(2).replace('.',',')+' EUR'; }
 
 function asist_entender(texto){
-  var t = asist_norm(texto);
-  if(/^(apunta|anota|nota|recuerdame|recuerda|toma nota)/.test(t)) return asist_nota(texto);
+  var t = asist_norm(texto).replace(/[¿?¡!]/g,' ').replace(/\.\s*$/,'').replace(/\s+/g,' ').trim();
+  if(/^(ayuda|que puedes hacer|que sabes hacer|comandos|que sabes)/.test(t)) return asist_ayuda();
+  if(/^(repite|repitelo|otra vez|que has dicho)/.test(t)) return asist_repetir();
+  if(/^(apunta|apuntame|anota|anotame|nota |nota:|recuerdame|recuerda|toma nota|guarda (una )?nota|apuntar)/.test(t)) return asist_nota(texto);
+  if(/\bnotas?\b/.test(t) && /(borra|quita|elimina|tacha|hecha|hecho|completad|terminad|cumplid)/.test(t)) return asist_notaBorrar(t);
+  if(/(mis notas|las notas|que notas|lee(me)? (las )?notas|que tengo apuntado|recordatorios|que tengo pendiente|que me queda pendiente|que tengo que hacer)/.test(t)) return asist_notasLeer(t);
+  if(/presupuestos?/.test(t) && /\b(une|uneme|unir|junta|juntame|juntalos|fusiona|fusioname|sumame|suma)\b/.test(t)) return asist_unir(t);
+  if(/presupuesto/.test(t) && /\b(carga|cargame|abre|abreme|trae|traeme)\b/.test(t)) return asist_cargarPres(t);
+  if(/\b(guarda|guardalo|guardala|guardame|guardar|graba|grabalo)\b/.test(t)) return asist_guardarCuenta(texto, t);
+  if(/\biva\b/.test(t)) return asist_iva(t);
+  if(/(descuento|rebaja|descuenta)/.test(t)) return asist_descuento(t);
+  if(/(empieza de nuevo|nueva cuenta|nuevo calculo|limpia la cuenta|vacia la cuenta|borra todo|borralo todo|borra la cuenta)/.test(t)) return asist_borrar('todo');
+  if(/\b(borra|borrame|quita|quitame|elimina)\b/.test(t) && /(ultim|pieza|primer|segund|tercer|la \d)/.test(t)) return asist_borrar(t);
+  if(/(multiplica|\d+ unidades de la|unidades de la (ultima|pieza))/.test(t)) return asist_multiplicar(t);
+  if(/^(suma|sumame|sumalo|sumar|total|dame el total|cuanto (es|son|va|llevo|sale) (todo|en total))/.test(t) || /\bsuma(me|lo)?\b.*(ultim|pieza|todo|primer|segund|la \d)/.test(t)) return asist_suma(t);
+  if(/(que llevo|que piezas|lee(me)? las piezas|resumen de la cuenta|como va la cuenta|lee(me)? la cuenta)/.test(t)) return asist_lista();
   if(/(trabajos? pendientes?|proyectos? pendientes?|que (trabajos|proyectos) (tengo|hay)|que hay en el taller)/.test(t)) return asist_pendientes();
   if(/(stock|que falta|que me falta|material bajo|que tengo que pedir|que hay que pedir)/.test(t)) return asist_stock();
-  if(/(agenda|que tengo hoy|que tengo manana|citas)/.test(t)) return asist_agenda(t);
+  if(/(agenda|que tengo (hoy|manana|el|esta|la)|citas)/.test(t)) return asist_agenda(t);
   if(/(avisar|terminados?|ya esta terminado)/.test(t) && !/\d/.test(t)) return asist_avisos();
-  if(/\d/.test(t) || /(presupuesto|ventana|corredera|abatible)/.test(t)) return asist_presupuesto(texto);
-  asist_msg('bot', 'No lo he entendido. Puedo: hacer un presupuesto ("corredera 1400 por 1200 climalit con persiana"), apuntar una nota ("apunta llamar a Perez para medir"), decir el stock bajo, los trabajos pendientes, la agenda o a quien avisar.');
+  if(/\d/.test(t) || /(ventana|corredera|abatible|oscilo|puerta|fijo|persiana|mosquitera|balconera|presupuesto)/.test(t)) return asist_presupuesto(texto);
+  asist_msg('bot', 'No lo he entendido. Di "ayuda" para ver ejemplos de lo que puedo hacer.');
 }
 
 function asist_parse(texto){
@@ -5820,7 +5806,7 @@ function asist_calcular(spec){
   var al = calc_aluminio({tipo:tipo, ancho:spec.ancho, alto:spec.alto, hojas:hojas, junquillo:'si', color:color, subtipo:'normal', medidaFijo:0});
 
   if(al.avisosBarras && al.avisosBarras.length) sup.push(barras_texto(al.avisosBarras));
-  var cr = null, costeCristal = 0, ventaCristal = 0, cristalNombre = '', cristalPrecio = 0;
+  var cr = null, costeCristal = 0, cristalNombre = '', cristalPrecio = 0;
   if(spec.cristal!=='no'){
     cr = asist_buscarCristal(spec);
     if(!spec.cristal) sup.push('cristal Climalit');
@@ -5829,9 +5815,7 @@ function asist_calcular(spec){
       var minM2 = (tarifasExtra.cristalMinM2===undefined) ? 0.7 : tarifasExtra.cristalMinM2;
       var m2Hoja = tipo==='fijo' ? m2 : (spec.ancho/hojas/1000)*(spec.alto/1000);
       var nCr = tipo==='fijo' ? 1 : hojas;
-      var m2CrFact = Math.max(m2Hoja, minM2) * nCr;
-      costeCristal = m2CrFact * cr.precio;
-      ventaCristal = m2CrFact * cristal_ventaM2(cr.nombre, cr.precio);
+      costeCristal = Math.max(m2Hoja, minM2) * nCr * cr.precio;
       cristalNombre = cr.nombre; cristalPrecio = cr.precio;
     }
   }
@@ -5841,7 +5825,6 @@ function asist_calcular(spec){
   if(persiana==='simple' || persiana==='doble') costePersiana = persiana_calc(persiana, spec.ancho, spec.alto, wiz_persTarifa(persiana)).coste;
 
   var materiales = (al.costeAlum + costeCristal + costePersiana) * cant;
-  var ventaMateriales = (al.costeAlum + costePersiana) * 2 * cant + ventaCristal * cant;
   var horasFab = spec.horasFab!==undefined ? spec.horasFab : cfg.horasFabHoja * hojas;
   var horasInst = spec.sinInst ? 0 : (spec.horasInst!==undefined ? spec.horasInst : cfg.horasInst);
   if(spec.horasFab===undefined) sup.push(horasFab+' h de fabricacion');
@@ -5858,7 +5841,7 @@ function asist_calcular(spec){
   var osV = (tipo==='abatible' && spec.apertura==='oscilobatiente') ? oscilo_venta()*cant : 0;
   var osC = (tipo==='abatible' && spec.apertura==='oscilobatiente') ? oscilo_coste()*cant : 0;
   if(osV) sup.push('oscilobatiente +'+oscilo_venta()+' EUR por ventana');
-  var total = ventaMateriales + costeFab + costeInst + accVenta + osV;
+  var total = materiales*2 + costeFab + costeInst + accVenta + osV;
   var costeReal = materiales + costeFab + costeInst + accCoste + osC;
   return {
     spec:spec, tipo:tipo, hojas:hojas, color:color, cant:cant, apertura:spec.apertura||'',
@@ -5867,46 +5850,6 @@ function asist_calcular(spec){
     horasFab:horasFab, horasInst:horasInst, pFab:pFab, pInst:pInst, costeFab:costeFab, costeInst:costeInst,
     accVenta:accVenta, accCoste:accCoste, osV:osV, total:total, costeReal:costeReal, beneficio:total-costeReal, supuestos:sup
   };
-}
-
-function asist_presupuesto(texto){
-  var spec = asist_parse(texto);
-  if(!spec.ancho || !spec.alto){
-    asist_msg('bot', 'Me faltan las medidas. Dime ancho y alto, por ejemplo: "corredera 1400 por 1200 climalit con persiana".');
-    return;
-  }
-  if(spec.ancho<300 || spec.alto<300 || spec.ancho>6000 || spec.alto>4000){
-    asist_msg('bot', 'Las medidas me salen raras ('+spec.ancho+' x '+spec.alto+' mm). Repitelo indicando ancho y alto.');
-    return;
-  }
-  var q = asist_calcular(spec);
-  asLastQuote = q;
-  var modoCliente = document.getElementById('as-cliente') && document.getElementById('as-cliente').checked;
-  var tipos = {corredera:'corredera', abatible:'abatible', fijo:'fija'};
-  var desc = 'Ventana '+(q.apertura==='oscilobatiente'?'abatible oscilobatiente':tipos[q.tipo])+' '+spec.ancho+' x '+spec.alto+' mm'+(q.tipo!=='fijo'?', '+q.hojas+' hoja'+(q.hojas>1?'s':''):'')+', '+q.color+(q.cristalNombre?', '+q.cristalNombre:', sin cristal')+', persiana '+(q.persiana==='no'?'no':q.persiana)+(q.cant>1?' (x'+q.cant+')':'');
-  var conIva = q.total*1.21;
-  var html, plain;
-  if(modoCliente){
-    var a = Math.round(conIva*0.95/5)*5, b = Math.round(conIva*1.05/5)*5;
-    var msg = 'Presupuesto orientativo: '+desc+'. Precio aproximado entre '+a+' y '+b+' EUR (IVA incluido), con fabricacion'+(spec.sinInst?'':' y colocacion')+'. Precio final tras tomar medidas.';
-    q.mensajeCliente = msg;
-    html = '<b>Mensaje para el cliente</b><div style="margin:6px 0;padding:8px;background:var(--bg2);border-radius:8px">'+msg+'</div>';
-    plain = 'Precio aproximado entre '+a+' y '+b+' euros, IVA incluido.';
-  } else {
-    html = '<b>'+desc+'</b><br>';
-    html += 'Aluminio '+asist_eur(q.aluminio*q.cant)+' &middot; Cristal '+asist_eur(q.costeCristal*q.cant)+' &middot; Persiana '+asist_eur(q.costePersiana*q.cant)+'<br>';
-    html += 'Fabricacion '+q.horasFab+' h = '+asist_eur(q.costeFab)+' &middot; Colocacion '+q.horasInst+' h = '+asist_eur(q.costeInst)+' &middot; Accesorios '+asist_eur(q.accVenta)+'<br>';
-    html += '<div style="font-size:18px;font-weight:700;margin-top:6px">Venta '+asist_eur(q.total)+' + IVA ('+asist_eur(conIva)+' con IVA)</div>';
-    html += '<div>Coste '+asist_eur(q.costeReal)+' &middot; Beneficio <b>'+asist_eur(q.beneficio)+'</b> ('+(q.costeReal>0?Math.round(q.beneficio/q.costeReal*100):0)+'%)</div>';
-    plain = 'Venta '+Math.round(q.total)+' euros mas IVA. Coste '+Math.round(q.costeReal)+', beneficio '+Math.round(q.beneficio)+' euros.';
-  }
-  var supMostrar = q.supuestos.filter(function(x){ return !modoCliente || !/(h de fabricacion|h de colocacion|colocacion|accesorios)/.test(x); });
-  if(supMostrar.length) html += '<div class="ts" style="margin-top:6px">He supuesto: '+supMostrar.join(', ')+'.</div>';
-  html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">';
-  html += '<button class="btn btn-sm" style="background:var(--green);border-color:var(--green);color:#fff" onclick="asist_guardarPresupuesto()">Guardar como presupuesto</button>';
-  if(modoCliente) html += '<button class="btn btn-sm" onclick="asist_copiar()">Copiar mensaje</button>';
-  html += '</div>';
-  asist_msg('bot', html, plain);
 }
 
 function asist_copiar(){
@@ -5946,19 +5889,6 @@ function asist_guardarPresupuesto(){
   asist_msg('bot','Guardado en el Historial como presupuesto pendiente de '+nombre+'.');
 }
 
-function asist_nota(texto){
-  var detalles = texto.replace(/^\s*(apunta|anota|nota|recuerdame|recuerda|toma nota)(\s+que)?\s*[:,]?\s*/i,'').trim();
-  var t = asist_norm(detalles);
-  var tipo = /presupuest/.test(t) ? 'presupuestar' : /medi|asesor/.test(t) ? 'medir' : (/instal|coloc|montar/.test(t) ? 'instalar' : (/arregl|repar/.test(t) ? 'arreglar' : (/fabric|cortar/.test(t) ? 'fabricar' : 'medir')));
-  var mc = detalles.match(/\b(?:a|para|con|de|del)\s+(?:el\s+|la\s+)?([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]+)?)/);
-  var cliente = mc ? mc[1] : 'Sin nombre';
-  var mt = detalles.match(/(\d[\d\s]{7,10}\d)/);
-  notasPendientes.push({id:'nt'+Date.now(), cliente:cliente, telefono:mt?mt[1].replace(/\s/g,''):'', tipo:tipo, detalles:detalles, fechaCreada:new Date().toISOString()});
-  guardar();
-  try{ nota_render(); }catch(e){}
-  asist_msg('bot','Apuntado en Agenda > Notas pendientes: '+cliente+' ('+tipo+'). Ponle fecha cuando quieras.');
-}
-
 function asist_pendientes(){
   var ab = trabajosTaller.filter(function(t){ return trabajo_estado(t)!=='terminado'; });
   if(!ab.length){ asist_msg('bot','No hay proyectos pendientes en el taller.'); return; }
@@ -5983,23 +5913,755 @@ function asist_stock(){
   asist_msg('bot','Hay que pedir ('+items.length+'):<br>'+items.join('<br>'), 'Hay que pedir '+items.length+' materiales.');
 }
 
-function asist_agenda(t){
-  var d = new Date();
-  var manana = /manana/.test(t);
-  if(manana) d.setDate(d.getDate()+1);
-  var f = fechaLocalStr(d);
-  var citas = agendaCitas.filter(function(a){return a.fecha===f;}).sort(function(a,b){return (a.hora||'').localeCompare(b.hora||'');});
-  var etiqueta = manana ? 'manana' : 'hoy';
-  if(!citas.length){ asist_msg('bot','No tienes nada en la agenda para '+etiqueta+'.'); return; }
-  var lineas = citas.map(function(a){ return (a.hora?a.hora+' ':'')+a.cliente+' - '+ag_tipoLabel(a.tipo); });
-  asist_msg('bot','Agenda de '+etiqueta+':<br>'+lineas.join('<br>'), 'Tienes '+citas.length+' cosas en la agenda de '+etiqueta+'.');
-}
-
 function asist_avisos(){
   var av = avisos_pendientes();
   if(!av.length){ asist_msg('bot','No hay trabajos terminados pendientes de avisar.'); return; }
   var lineas = av.map(function(t){ var tel = trabajo_telefono(t); return t.cliente+(t.obra?' ('+t.obra+')':'')+(tel?' - '+tel:''); });
   asist_msg('bot','Trabajos terminados, falta avisar:<br>'+lineas.join('<br>'), 'Tienes '+av.length+' trabajos terminados por avisar.');
+}
+
+
+// ==== AGENTE v75: piezas por voz con el mismo motor que Nuevo presupuesto ====
+var asCuenta = {piezas:[], ultimo:null, foco:'', cliente:''};
+var asUltimoPlain = '';
+var _cmdPend = '';
+function r2(n){ return Math.round((n||0)*100)/100; }
+function voz_eur(n){
+  n = r2(n); var neg = n<0; n = Math.abs(n);
+  var e = Math.floor(n+1e-9), c = Math.round((n-e)*100);
+  if(c>=100){ e += 1; c -= 100; }
+  return (neg?'menos ':'')+e+' euros'+(c?' con '+c:'');
+}
+function cuenta_cargar(){
+  try{ var c = localStorage.getItem('ac2_cuenta'); if(c){ var o = JSON.parse(c); if(o && o.piezas) asCuenta = o; } }catch(e){}
+  if(!asCuenta.piezas) asCuenta.piezas = [];
+}
+function cuenta_guardar(){
+  try{ localStorage.setItem('ac2_cuenta', JSON.stringify(asCuenta)); }catch(e){}
+  cuenta_render();
+}
+function log_guardar(){ try{ localStorage.setItem('ac2_aslog', JSON.stringify(asLog.slice(-40))); }catch(e){} }
+function log_cargar(){ try{ var l = localStorage.getItem('ac2_aslog'); if(l){ var a = JSON.parse(l); if(a && a.length) asLog = a; } }catch(e){} }
+function asist_vozGuardar(){ var c = document.getElementById('as-voz'); try{ localStorage.setItem('ac2_asvoz', (c && c.checked) ? '1' : '0'); }catch(e){} }
+function asist_vozCargar(){
+  var c = document.getElementById('as-voz'); if(!c) return;
+  var v = null; try{ v = localStorage.getItem('ac2_asvoz'); }catch(e){}
+  c.checked = (v===null) ? true : v==='1';
+}
+function asist_modoCliente(){ var c = document.getElementById('as-cliente'); return !!(c && c.checked); }
+
+function pz_desc(pz){
+  var tl = tipoLabelPz(pz.tipo);
+  if(pz.tipo==='abatible' && pz.apertura==='oscilobatiente') tl = 'Oscilobatiente';
+  if(pz.tipo==='abatible' && pz.esBalconera) tl = 'Balconera'+(pz.apertura==='oscilobatiente'?' oscilobatiente':'');
+  var d = tl;
+  if(pz.tipo!=='fijo' && pz.tipo!=='persiana') d += ' '+(pz.hojas||1)+' hoja'+((pz.hojas||1)>1?'s':'');
+  if(pz.tipo==='persiana') d += ' '+pz.persiana;
+  d += ' '+pz.ancho+'x'+pz.alto;
+  if(pz.tipo!=='persiana') d += ' · '+(COLORES_LABEL[pz.color]||pz.color);
+  if(pz.cristalNombre) d += ' · '+pz.cristalNombre;
+  else if(pz.tipo!=='persiana') d += ' · sin cristal';
+  if(pz.tipo!=='persiana' && pz.persiana && pz.persiana!=='no') d += ' · persiana '+pz.persiana;
+  var sub = {fijolateral:'fijo lateral', fijosuperior:'fijo superior', fijoinferior:'fijo inferior', fijocentral:'fijo central'}[pz.subtipo||''];
+  if(sub) d += ' · '+sub+(pz.medidaFijo?' '+pz.medidaFijo:'');
+  if(pz.tipo==='fijo' && (pz.divA||1)*(pz.divH||1)>1) d += ' · '+pz.divA+'x'+pz.divH+' huecos';
+  if(pz.tipo==='puerta' && pz.zocaloCentro) d += ' · zocalo centro';
+  if((pz.cantidad||1)>1) d = pz.cantidad+' x '+d;
+  return d;
+}
+
+var AS_NUM_PAL = {un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12};
+Object.keys(AS_NUM_PAL).forEach(function(k){ AS_PALABRAS[k] = AS_NUM_PAL[k]; });
+
+function asist_cristalDe(t){
+  if(/sin (cristal|cristales|vidrio|vidrios)/.test(t)) return 'no';
+  var lista = (cristalesTarifa||[]).concat(materialesTarifa||[]);
+  var norm = function(x){ return asist_norm(x||'').replace(/\s+/g,' ').trim(); };
+  var hit = lista.filter(function(c){ var n = norm(c.nombre); return n.length>3 && t.indexOf(n)>=0; })
+                 .sort(function(a,b){ return norm(b.nombre).length - norm(a.nombre).length; });
+  if(hit.length) return hit[0];
+  var cg = /(carglas|car glass)/.test(t);
+  var busca = function(re, conCg){
+    return lista.find(function(c){
+      var n = norm(c.nombre)+' '+norm(c.categoria);
+      if(!re.test(n)) return false;
+      if(conCg===undefined) return true;
+      return conCg ? /carglas/.test(n) : !/carglas/.test(n);
+    }) || null;
+  };
+  if(/metacrilato/.test(t)) return busca(/metacrilato/);
+  if(/policarbonato/.test(t)) return busca(/policarbonato/);
+  if(/\bchapa\b/.test(t)) return busca(/chapa/);
+  if(/(laminad|seguridad|3 ?\+ ?3|4 ?\+ ?4)/.test(t)) return busca(/laminad|seguridad/);
+  if(/(simple|sencillo|monolitico)/.test(t)) return busca(/simple/, cg) || busca(/simple/);
+  if(/(climalit|climali|doble acristalamiento|camara|aislante|\d+\s*\/\s*\d+\s*\/\s*\d+)/.test(t)) return busca(/climalit|camara/, cg) || busca(/climalit|camara/);
+  if(cg) return busca(/carglas/);
+  return null;
+}
+function asist_cristalDefecto(){
+  var l = cristalesTarifa || [];
+  return l.find(function(c){ var n = asist_norm(c.nombre); return /climalit/.test(n) && !/carglas/.test(n); }) || l[0] || null;
+}
+
+function asist_parse2(texto){
+  var t = ' '+asist_norm(texto).replace(/[¿?¡!]/g,' ').replace(/\s+/g,' ')+' ';
+  var s = {};
+  var m;
+  var aperturaW = /(corredera|corrediza|abatible|batiente|practicable|oscilo|balconera|balcon)/;
+  if(/mosquitera/.test(t)) s.prod = 'mosquitera';
+  else if(/\bpuertas?\b/.test(t) && !/(ventana|balcon)/.test(t)) s.prod = 'puerta';
+  else if(/(marco fijo|\bfij[oa]s?\b|pano fijo)/.test(t) && !aperturaW.test(t) && !/con (un |una )?(fijo|marco fijo|parte fija|pano fijo)/.test(t)) s.prod = 'fijo';
+  else if(/persiana/.test(t) && !aperturaW.test(t) && !/(ventana|fijo)/.test(t)) s.prod = 'persiana';
+  else s.prod = 'ventana';
+
+  var mc = String(texto).match(/\bpara\s+(?:el cliente\s+|la cliente\s+|la señora\s+|el señor\s+|la\s+|el\s+|don\s+|doña\s+)?([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]+)?)/);
+  if(mc) s.cliente = mc[1];
+
+  m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:h|hora|horas)\s*(?:de\s*)?(?:fabricacion|fabricar|taller)/);
+  if(m){ s.horasFab = asist_num(m[1]); t = t.replace(m[0],' '); }
+  m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:h|hora|horas)\s*(?:de\s*)?(?:colocacion|instalacion|instalar|colocar|montaje|montar)/);
+  if(m){ s.horasInst = asist_num(m[1]); t = t.replace(m[0],' '); }
+  m = t.match(/accesorios?\s*(?:de\s*)?(\d+(?:[.,]\d+)?)/);
+  if(m){ s.accVenta = asist_num(m[1]); t = t.replace(m[0],' '); }
+
+  var tc = t.replace(/persianas?\s+(simples?|dobles?)/g,' ').replace(/(simple|doble)\s+persiana/g,' ');
+  var cr = asist_cristalDe(tc);
+  if(cr==='no') s.cristalNo = true; else if(cr) s.cristalObj = cr;
+  m = t.match(/\b2\s*\+\s*1\s*hojas?\b/);
+  if(m){ s.hojas = 3; t = t.replace(m[0],' '); }
+  t = t.replace(/\b\d+\s*\/\s*\d+(?:\s*\/\s*\d+)?\b/g,' ').replace(/\b\d\s*\+\s*\d\b/g,' ');
+
+  if(s.prod==='ventana'){
+    m = t.match(/(?:con\s+(?:un\s+|una\s+)?)?(?:marco fijo|parte fija|pano fijo|fijo)\s*(lateral|al lado|a un lado|superior|arriba|encima|de arriba|inferior|abajo|debajo|de abajo|central|en medio)?(?:\s*de\s*(\d+(?:[.,]\d+)?))?/);
+    if(m){
+      var pos = m[1]||'';
+      s.subtipo = /(superior|arriba|encima)/.test(pos) ? 'fijosuperior' : (/(inferior|abajo|debajo)/.test(pos) ? 'fijoinferior' : 'fijolateral');
+      if(!pos) s.fijoSupuesto = true;
+      if(m[2]) s.medidaFijo = asist_aMm(asist_num(m[2]));
+      t = t.replace(m[0],' ');
+    }
+  }
+  m = t.match(/(?:dividid[oa]|partid[oa])\s+en\s+(\d+|dos|tres|cuatro|cinco|seis)/) || t.match(/\b(\d+|dos|tres|cuatro|cinco|seis)\s+(?:huecos|partes|panos)\b/);
+  if(m){ s.divA = Math.min(20, Math.max(1, asist_cant(m[1]))); t = t.replace(m[0],' '); }
+  m = t.match(/\b(\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:ventanas?|puertas?|fijos?|marcos fijos|unidades|uds?|piezas?|persianas?|balconeras?|iguales|correderas|abatibles)\b/);
+  if(m){ s.cant = Math.min(50, Math.max(1, asist_cant(m[1]))); t = t.replace(m[0],' '); }
+  m = t.match(/\b(\d+|una|uno|dos|tres|cuatro)\s*hojas?\b/);
+  if(m){ s.hojas = asist_cant(m[1]); t = t.replace(m[0],' '); }
+
+  if(s.prod==='ventana'){
+    if(/oscilo/.test(t)){ s.tipo = 'abatible'; s.apertura = 'oscilobatiente'; }
+    else if(/(corredera|corrediza)/.test(t)) s.tipo = 'corredera';
+    else if(/(abatible|batiente|practicable|balconera|balcon)/.test(t)){ s.tipo = 'abatible'; s.apertura = 'abatible'; }
+    if(/(balconera|balcon)/.test(t)) s.balconera = true;
+  }
+
+  if(/(anodizad|galisur)/.test(t)) s.color = 'Galisur Anodizado';
+  else if(/no basico|nobasico/.test(t)) s.color = 'No Basico';
+  else if(/basico/.test(t)) s.color = 'Basico';
+  else if(/maderas? 2|maderas? dos/.test(t)) s.color = 'Maderas 2';
+  else if(/madera|nogal|roble|cerezo/.test(t)) s.color = 'Maderas 1';
+  else if(/especial/.test(t)) s.color = 'Especial';
+  else if(/adapta/.test(t)) s.color = 'Adapta';
+  else if(/blanc/.test(t)) s.color = 'Blanco';
+
+  if(/sin persiana/.test(t)) s.persiana = 'no';
+  else if(/(persianas? dobles?|dobles? persianas?)/.test(t) || (s.prod==='persiana' && /doble/.test(t))) s.persiana = 'doble';
+  else if(/persiana/.test(t)) s.persiana = 'simple';
+
+  if(/(sin (colocacion|instalacion|montaje|colocar|instalar|poner|montar)|solo (fabricacion|suministro|material)|sin poner|sin montar)/.test(t)) s.sinInst = true;
+  else if(/obra nueva/.test(t)) s.tipoCol = 'obranueva';
+  else if(/(sin azulejos?|pared antigua|reforma)/.test(t)) s.tipoCol = 'paredsin';
+  else if(/azulejo/.test(t)) s.tipoCol = 'paredcon';
+  if(/sin junquillo/.test(t)) s.junquillo = 'no';
+  if(/zocalo/.test(t)) s.zocalo = true;
+
+  var NUM = '(\\d+(?:[.,]\\d+)?)';
+  var ma = t.match(new RegExp('\\b(?:ancho|anchura)\\s*(?:de\\s*)?'+NUM)) || t.match(new RegExp(NUM+'\\s*(?:mm|cm|m|metros?|centimetros?)?\\s*de\\s*(?:ancho|anchura)'));
+  if(ma){ s.ancho = asist_aMm(asist_num(ma[1])); t = t.replace(ma[0],' '); }
+  var mh = t.match(new RegExp('\\b(?:alto|altura)\\s*(?:de\\s*)?'+NUM)) || t.match(new RegExp(NUM+'\\s*(?:mm|cm|m|metros?|centimetros?)?\\s*de\\s*(?:alto|altura)'));
+  if(mh){ s.alto = asist_aMm(asist_num(mh[1])); t = t.replace(mh[0],' '); }
+  if(!s.ancho || !s.alto){
+    var nums = [], re = /(\d+(?:[.,]\d+)?)/g, x;
+    while((x = re.exec(t))){ var v = asist_num(x[1]); if(v>0) nums.push(v); }
+    if(!s.ancho && nums.length) s.ancho = asist_aMm(nums.shift());
+    if(!s.alto && nums.length) s.alto = asist_aMm(nums.shift());
+  }
+  return s;
+}
+
+function asist_construir(s){
+  var cfg = asist_cfg(), sup = [];
+  var prod = s.prod || 'ventana';
+  if(prod==='mosquitera') return {err:'Todavia no puedo calcular mosquiteras: faltan sus tarifas en la app. Dime como las cobras (por metro de perfil, por m2 o precio fijo) y las anado.'};
+  if(!s.ancho || !s.alto) return {err:'Me faltan las medidas. Dime ancho por alto, por ejemplo: "corredera 1400 por 1200".'};
+  if(s.ancho<200 || s.alto<200 || s.ancho>7000 || s.alto>4000) return {err:'Las medidas me salen raras ('+s.ancho+' x '+s.alto+' mm). Repitelas: ancho por alto en milimetros.'};
+  var cant = s.cant || 1;
+  var pz, tipo, hojas = 1, hojasMO = 1;
+  try{
+    if(prod==='persiana'){
+      tipo = 'persiana';
+      var pt = s.persiana==='doble' ? 'doble' : 'simple';
+      var pm2 = wiz_persTarifa(pt);
+      if(!pm2) return {err:'No tengo precio de persiana en Tarifas.'};
+      var pc = persiana_calc(pt, s.ancho, s.alto, pm2);
+      pz = {
+        id:'pz'+Date.now()+Math.floor(Math.random()*1000), tipo:'persiana', color:'', ancho:s.ancho, alto:s.alto, hojas:1, junquillo:'si',
+        subtipo:'normal', medidaFijo:0, esBalconera:false, lado:'', apertura:'', cristalNombre:'', cristalPrecio:0,
+        persiana:pt, costeAluminio:0, costeCristal:0, costePersiana:pc.coste, costeExtras:0, zocaloCentro:false,
+        divA:1, divH:1, restaJunq:0, barras2:false, avisoBarras:'', m2:pc.m2Real, cantidad:1,
+        desglose:{aluminio:[], cristales:[], persiana:{tipo:pt, m2:pc.m2Real, m2Fact:pc.m2Fact, partes:pc.partes, precioM2:pm2, coste:pc.coste, venta:pc.coste*2}, extras:[], oscilo:null}
+      };
+    } else {
+      tipo = prod==='puerta' ? 'puerta' : (prod==='fijo' ? 'fijo' : (s.tipo||''));
+      if(!tipo){ tipo = 'corredera'; sup.push('corredera (no dijiste el tipo)'); }
+      if(tipo==='fijo') hojas = 1;
+      else {
+        hojas = s.hojas || (tipo==='corredera' ? 2 : 1);
+        if(tipo==='corredera') hojas = Math.min(4, Math.max(2, hojas));
+        if(tipo==='abatible') hojas = Math.min(3, Math.max(1, hojas));
+        if(tipo==='puerta') hojas = Math.min(2, Math.max(1, hojas));
+        if(!s.hojas) sup.push(hojas+' hoja'+(hojas>1?'s':''));
+      }
+      hojasMO = hojas;
+      var color = s.color || 'Blanco';
+      if(!s.color) sup.push('color blanco');
+      var cr = s.cristalNo ? null : (s.cristalObj || asist_cristalDefecto());
+      if(!s.cristalNo && !s.cristalObj && cr) sup.push('cristal '+cr.nombre);
+      var persiana = (tipo==='fijo') ? 'no' : (s.persiana || 'no');
+      var subtipo = (tipo==='abatible' || tipo==='corredera') ? (s.subtipo||'normal') : 'normal';
+      if(subtipo!=='normal'){
+        if(s.fijoSupuesto) sup.push('fijo lateral');
+        if(!s.medidaFijo) sup.push('fijo de '+fijo_zona(tipo, s.ancho, s.alto, subtipo, 0)[subtipo==='fijolateral'?'fzW':'fzH']+' mm');
+      }
+      pz = pieza_base({tipo:tipo, ancho:s.ancho, alto:s.alto, hojas:hojas, junquillo:s.junquillo||'si', color:color,
+        subtipo:subtipo, medidaFijo:s.medidaFijo||0, medidaFijoGuardada:s.medidaFijo||0, zocaloCentro:(tipo==='puerta' && !!s.zocalo),
+        cristalId:cr?cr.id:'no', cristalNombre:cr?cr.nombre:'', cristalPrecio:cr?cr.precio:0,
+        persiana:persiana, apertura:(tipo==='abatible' ? (s.apertura||'abatible') : ''), esBalconera:!!s.balconera, lado:'',
+        divA:s.divA||1, divH:1, restaJunq:40});
+    }
+  }catch(e){ return {err:(e && e.message) ? e.message : 'No he podido calcular esa pieza.'}; }
+
+  var esPers = (tipo==='persiana');
+  var hfab = (s.horasFab!==undefined) ? s.horasFab : (esPers ? 0 : cfg.horasFabHoja*(tipo==='fijo'?1:hojasMO));
+  if(s.horasFab===undefined && !esPers) sup.push('fabricacion '+de_n(hfab).replace(',00','')+' h');
+  var tipoCol = s.sinInst ? '' : (s.tipoCol||'');
+  var hinst = s.sinInst ? 0 : ((s.horasInst!==undefined) ? s.horasInst : cfg.horasInst);
+  if(s.sinInst) sup.push('sin colocacion');
+  else if(s.horasInst===undefined) sup.push('colocacion '+de_n(hinst).replace(',00','')+' h');
+  var pCol = tipoCol==='obranueva' ? tarifasExtra.precioHoraColObraNueva : (tipoCol==='paredsin' ? tarifasExtra.precioHoraColParedSin : (tipoCol==='paredcon' ? tarifasExtra.precioHoraColParedCon : 0));
+  var pinst = pCol || tarifasExtra.precioHoraInst || 20;
+  var pfab = tarifasExtra.precioHoraFab || 18;
+  var acc = (s.accVenta!==undefined) ? s.accVenta : (esPers ? 0 : cfg.accVenta);
+  var accC = (s.accVenta!==undefined) ? s.accVenta*(cfg.accCoste/(cfg.accVenta||1)) : (esPers ? 0 : cfg.accCoste);
+  if(s.accVenta===undefined && !esPers) sup.push('accesorios '+cfg.accVenta+' EUR');
+  pieza_aplicarMO(pz, {cant:cant, hfab:hfab, pfab:pfab, hinst:hinst, pinst:pinst, tipoColocacion:tipoCol, acc:acc, accC:accC, otros:0});
+  return {pz:pz, sup:sup, aviso:pz.avisoBarras||''};
+}
+
+function asist_presupuesto(texto){
+  var s = asist_parse2(texto);
+  var r = asist_construir(s);
+  if(r.err){ asist_msg('bot', pn_esc(r.err)); return; }
+  var pz = r.pz;
+  asCuenta.piezas.push(pz);
+  asCuenta.foco = 'pieza'; asCuenta.ultimo = null;
+  if(s.cliente) asCuenta.cliente = s.cliente;
+  cuenta_guardar();
+  var n = asCuenta.piezas.length;
+  var cli = asist_modoCliente();
+  var base = r2(pz.ventaTotal), con = r2(base*1.21);
+  var html = '<b>Pieza '+n+':</b> '+pn_esc(pz_desc(pz))+'<br><span style="font-size:17px;font-weight:700">'+pn_eur(base)+' sin IVA</span> &middot; '+pn_eur(con)+' con IVA';
+  if(!cli) html += '<div class="ts">Coste '+pn_eur(pz.costeTotal)+' &middot; beneficio <b style="color:var(--green2)">'+pn_eur(pz.beneficioTotal)+'</b></div>';
+  var plain = 'Pieza '+n+': '+voz_eur(base)+' sin IVA, '+voz_eur(con)+' con IVA.';
+  if(n>1){
+    var t = pres_totales(asCuenta.piezas);
+    html += '<div style="margin-top:4px">Llevas '+n+' piezas: <b>'+pn_eur(t.venta)+'</b> sin IVA &middot; '+pn_eur(t.total)+' con IVA</div>';
+    plain += ' En total llevas '+voz_eur(t.venta)+' sin IVA.';
+  }
+  var sup = r.sup.filter(function(x){ return !cli || !/(fabricacion|colocacion|accesorios)/.test(x); });
+  if(sup.length) html += '<div class="ts" style="margin-top:4px">He supuesto: '+pn_esc(sup.join(', '))+'.</div>';
+  if(r.aviso) html += '<div class="ts" style="color:var(--red2)">Ojo: '+pn_esc(r.aviso)+'</div>';
+  asist_msg('bot', html, plain);
+}
+
+function cuenta_render(){
+  var el = document.getElementById('as-cuenta');
+  if(!el) return;
+  var ps = asCuenta.piezas || [];
+  if(!ps.length){ el.innerHTML = '<p class="ts">Vacia. Dicta una pieza, por ejemplo "corredera 1400 por 1200".</p>'; return; }
+  var h = '';
+  ps.forEach(function(p, i){
+    h += '<details style="margin-bottom:6px;background:var(--bg2)"><summary><b>'+(i+1)+'.</b> '+pn_esc(pz_desc(p))+' &middot; <b class="mono">'+pn_eur(p.ventaTotal)+'</b> <span class="ts">sin IVA</span></summary>';
+    h += '<div style="margin-top:8px">'+pieza_desgloseHtml(p, i+1)+'</div>';
+    h += '<div style="text-align:right"><button class="btn btn-red btn-sm" onclick="asist_ejecutar(\'borra la pieza '+(i+1)+'\')">Quitar pieza '+(i+1)+'</button></div></details>';
+  });
+  h += pres_totalesHtml(pres_totales(ps));
+  el.innerHTML = h;
+}
+
+// ==== AGENTE v75: calculadora sobre la cuenta de piezas ====
+function asist_rango(a, b){ var r = []; for(var i=a;i<b;i++) r.push(i); return r; }
+function asist_indices(t){
+  var n = asCuenta.piezas.length;
+  if(!n) return null;
+  var m;
+  if(/\b(todo|todas|todos|total|todas las piezas)\b/.test(t)) return asist_rango(0, n);
+  m = t.match(/\b(\d+|dos|tres|cuatro|cinco|seis)\s+ultim[ao]s\b/);
+  if(m){ var k = Math.min(n, asist_cant(m[1])); return asist_rango(n-k, n); }
+  var res = [];
+  if(/penultim/.test(t) && n>=2) res.push(n-2);
+  if(/\bultim[ao]\b/.test(t)) res.push(n-1);
+  var ords = {primera:1, primer:1, segunda:2, tercera:3, cuarta:4, quinta:5, sexta:6};
+  Object.keys(ords).forEach(function(k){ if(new RegExp('\\b'+k+'\\b').test(t)) res.push(ords[k]-1); });
+  var NW = '(?:\\d+|uno|una|dos|tres|cuatro|cinco|seis)';
+  var mm = t.match(new RegExp('\\b(?:piezas?|la|las|numero)\\s+('+NW+'(?:\\s*(?:,|y|e|con|mas|\\+)\\s*(?:la\\s+|pieza\\s+)?'+NW+')*)'));
+  if(mm){
+    (mm[1].match(new RegExp(NW,'g'))||[]).forEach(function(x){ res.push(asist_cant(x)-1); });
+  }
+  var out = [];
+  res.forEach(function(i){ if(i>=0 && i<n && out.indexOf(i)<0) out.push(i); });
+  out.sort(function(a,b){ return a-b; });
+  return out.length ? out : null;
+}
+function cuenta_sumar(idx){
+  var b = 0, c = 0;
+  idx.forEach(function(i){ var p = asCuenta.piezas[i]; b += p.ventaTotal||0; c += p.costeTotal||0; });
+  return {base:r2(b), coste:r2(c)};
+}
+function asist_etiqueta(idx){
+  var n = asCuenta.piezas.length;
+  if(idx.length===1) return 'Pieza '+(idx[0]+1);
+  if(idx.length===n && n>1) return 'Todo ('+n+' piezas)';
+  var nums = idx.map(function(i){ return i+1; });
+  return 'Piezas '+nums.slice(0,-1).join(', ')+' y '+nums[nums.length-1];
+}
+function asist_objetivo(t){
+  var n = asCuenta.piezas.length;
+  if(/(resultado|\beso\b|\besto\b|la suma|lo anterior)/.test(t) && asCuenta.ultimo) return asCuenta.ultimo;
+  var idx = asist_indices(t);
+  if(!idx){
+    if(asCuenta.foco==='resultado' && asCuenta.ultimo) return asCuenta.ultimo;
+    if(!n) return null;
+    idx = [n-1];
+  }
+  var s = cuenta_sumar(idx);
+  return {label:asist_etiqueta(idx), base:s.base, coste:s.coste, idx:idx};
+}
+function asist_numEur(s){
+  s = String(s);
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return parseFloat(s.replace(/\./g,'').replace(',','.'));
+  return parseFloat(s.replace(',','.'));
+}
+function asist_numsSueltos(t){
+  if(/(pieza|ultim|penultim|primer|segund|tercer|cuart|\bla \d|\blas \d|\btodo\b|\btotal\b|resultado|\beso\b|\besto\b)/.test(t)) return [];
+  var out = [], re = /(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)/g, x;
+  while((x = re.exec(t))){ var v = asist_numEur(x[1]); if(!isNaN(v)) out.push(v); }
+  return out;
+}
+function asist_fijarResultado(o){
+  asCuenta.ultimo = {label:o.label, base:r2(o.base), coste:r2(o.coste||0), idx:o.idx||[]};
+  asCuenta.foco = 'resultado';
+  cuenta_guardar();
+}
+
+function asist_iva(t){
+  var quitar = /(quita|quitale|quitame|quitando|resta|restale|restame|sin iva|saca|sacale|sacame|descuenta|menos|neto|\bbase\b)/.test(t);
+  var poner = !quitar && /(\bpon\b|ponle|ponme|sumale|\bsuma\b|anade|anadele|agrega|con iva|mas iva|aplica|aplicale)/.test(t);
+  var nums = asist_numsSueltos(t);
+  if(nums.length){
+    var v = nums[0];
+    if(quitar){ var b = r2(v/1.21); asist_msg('bot', pn_eur(v)+' con IVA son <b>'+pn_eur(b)+' sin IVA</b> (IVA '+pn_eur(v-b)+').', voz_eur(v)+' con IVA son '+voz_eur(b)+' sin IVA.'); }
+    else if(poner){ var c = r2(v*1.21); asist_msg('bot', pn_eur(v)+' sin IVA son <b>'+pn_eur(c)+' con IVA</b> (IVA '+pn_eur(c-v)+').', voz_eur(v)+' mas IVA son '+voz_eur(c)+'.'); }
+    else { var iv = r2(v*0.21); asist_msg('bot', 'El 21 % de IVA de '+pn_eur(v)+' es <b>'+pn_eur(iv)+'</b>. Con IVA: '+pn_eur(v+iv)+'.', 'El IVA de '+voz_eur(v)+' es '+voz_eur(iv)+'.'); }
+    return;
+  }
+  var o = asist_objetivo(t);
+  if(!o){ asist_msg('bot', 'No hay piezas en la cuenta todavia. Dime una pieza o un importe, por ejemplo: "quitale el IVA a 1210".'); return; }
+  var base = r2(o.base), con = r2(base*1.21);
+  if(quitar){
+    asist_msg('bot', pn_esc(o.label)+': <b>'+pn_eur(base)+' sin IVA</b> (con IVA son '+pn_eur(con)+').', o.label+': '+voz_eur(base)+' sin IVA.');
+  } else if(poner){
+    asist_msg('bot', pn_esc(o.label)+': <b>'+pn_eur(con)+' con IVA</b> ('+pn_eur(base)+' + IVA '+pn_eur(con-base)+').', o.label+': '+voz_eur(con)+' con IVA.');
+  } else {
+    asist_msg('bot', pn_esc(o.label)+': el IVA es <b>'+pn_eur(con-base)+'</b>. Sin IVA '+pn_eur(base)+', con IVA '+pn_eur(con)+'.', 'El IVA es '+voz_eur(con-base)+'. Con IVA, '+voz_eur(con)+'.');
+  }
+  asist_fijarResultado(o);
+}
+
+function asist_suma(t){
+  var nums = asist_numsSueltos(t);
+  if(nums.length>=2){
+    var tot = r2(nums.reduce(function(a,b){ return a+b; }, 0));
+    asist_msg('bot', nums.map(function(x){ return pn_eur(x); }).join(' + ')+' = <b>'+pn_eur(tot)+'</b>', 'Son '+voz_eur(tot)+'.');
+    return;
+  }
+  var n = asCuenta.piezas.length;
+  if(!n){ asist_msg('bot', 'No hay piezas en la cuenta todavia.'); return; }
+  var idx = asist_indices(t);
+  if(!idx){ idx = (/\b(estas|esas) dos\b/.test(t) && n>=2) ? [n-2, n-1] : asist_rango(0, n); }
+  var s = cuenta_sumar(idx), con = r2(s.base*1.21);
+  var label = asist_etiqueta(idx);
+  var html = pn_esc(label)+': <b>'+pn_eur(s.base)+' sin IVA</b> &middot; '+pn_eur(con)+' con IVA (IVA '+pn_eur(con-s.base)+')';
+  if(!asist_modoCliente()) html += '<div class="ts">Coste '+pn_eur(s.coste)+' &middot; beneficio '+pn_eur(s.base-s.coste)+'</div>';
+  asist_msg('bot', html, label+': '+voz_eur(s.base)+' sin IVA, '+voz_eur(con)+' con IVA.');
+  asist_fijarResultado({label:label, base:s.base, coste:s.coste, idx:idx});
+}
+
+function asist_descuento(t){
+  var m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:%|por ?ciento)/) || t.match(/(?:descuento|rebaja)\s+(?:del?\s+)?(\d+(?:[.,]\d+)?)/);
+  if(!m){ asist_msg('bot', 'Dime el porcentaje, por ejemplo: "hazle un 10 % de descuento a la ultima".'); return; }
+  var pct = asist_num(m[1]);
+  if(!(pct>0 && pct<100)){ asist_msg('bot', 'Ese porcentaje no me cuadra.'); return; }
+  var o = asist_objetivo(t.replace(m[0],' '));
+  if(!o){ asist_msg('bot', 'No hay piezas en la cuenta todavia.'); return; }
+  var nb = r2(o.base*(1-pct/100)), con = r2(nb*1.21);
+  var html = pn_esc(o.label)+' con '+de_n(pct).replace(',00','')+' % de descuento: <b>'+pn_eur(nb)+' sin IVA</b> &middot; '+pn_eur(con)+' con IVA <span class="ts">(antes '+pn_eur(o.base)+')</span>';
+  if(!asist_modoCliente() && o.coste) html += '<div class="ts">Tu beneficio queda en '+pn_eur(nb-o.coste)+'.</div>';
+  html += '<div class="ts">El descuento es solo de calculo: no se aplica solo al guardar el presupuesto.</div>';
+  asist_msg('bot', html, 'Con el descuento: '+voz_eur(nb)+' sin IVA, '+voz_eur(con)+' con IVA.');
+  asist_fijarResultado({label:o.label+' -'+pct+'%', base:nb, coste:o.coste, idx:o.idx});
+}
+
+function asist_multiplicar(t){
+  var n = asCuenta.piezas.length;
+  if(!n){ asist_msg('bot', 'No hay piezas en la cuenta todavia.'); return; }
+  var W = '(\\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)';
+  var m = t.match(new RegExp('\\bpor\\s+'+W+'\\b')), mult = true;
+  if(!m){ m = t.match(new RegExp('\\b'+W+'\\s+(?:unidades|uds|veces)\\b')); mult = /veces/.test(m ? m[0] : ''); }
+  if(!m){ asist_msg('bot', 'Dime cuantas, por ejemplo: "multiplica la ultima por 3".'); return; }
+  var k = Math.max(1, Math.min(100, asist_cant(m[1])));
+  var idx = asist_indices(t.replace(m[0],' ')) || [n-1];
+  idx.forEach(function(i){
+    var p = asCuenta.piezas[i];
+    var cant = mult ? (p.cantidad||1)*k : k;
+    pieza_aplicarMO(p, {cant:cant, hfab:p.hfab||0, pfab:p.pfab||0, hinst:p.hinst||0, pinst:p.pinst||0, tipoColocacion:p.tipoColocacion||'', acc:p.accVenta||0, accC:p.accCoste||0, otros:p.otros||0});
+  });
+  asCuenta.foco = 'pieza'; asCuenta.ultimo = null;
+  cuenta_guardar();
+  var s = cuenta_sumar(idx), tt = pres_totales(asCuenta.piezas);
+  var desc = idx.map(function(i){ var p = asCuenta.piezas[i]; return 'Pieza '+(i+1)+': '+(p.cantidad||1)+' unidades = '+pn_eur(p.ventaTotal); }).join('<br>');
+  asist_msg('bot', desc+'<div style="margin-top:4px">Total de la cuenta: <b>'+pn_eur(tt.venta)+'</b> sin IVA &middot; '+pn_eur(tt.total)+' con IVA</div>', asist_etiqueta(idx)+': '+voz_eur(s.base)+' sin IVA. Total de la cuenta '+voz_eur(tt.venta)+'.');
+}
+
+function asist_borrar(t){
+  var n = asCuenta.piezas.length;
+  if(t==='todo'){
+    asCuenta = {piezas:[], ultimo:null, foco:'', cliente:''};
+    cuenta_guardar();
+    asist_msg('bot', n ? 'Cuenta vacia (habia '+n+' pieza'+(n>1?'s':'')+').' : 'La cuenta ya estaba vacia.');
+    return;
+  }
+  if(!n){ asist_msg('bot', 'La cuenta esta vacia.'); return; }
+  var idx = asist_indices(t) || [n-1];
+  var nombres = idx.map(function(i){ return i+1; });
+  idx.slice().sort(function(a,b){ return b-a; }).forEach(function(i){ asCuenta.piezas.splice(i,1); });
+  asCuenta.ultimo = null; asCuenta.foco = 'pieza';
+  cuenta_guardar();
+  var q = asCuenta.piezas.length;
+  var msg = 'Quitada'+(nombres.length>1?'s las piezas ':' la pieza ')+nombres.join(', ')+'. ';
+  if(q){ var tt = pres_totales(asCuenta.piezas); msg += 'Quedan '+q+': '+pn_eur(tt.venta)+' sin IVA.'; }
+  else msg += 'La cuenta queda vacia.';
+  asist_msg('bot', msg);
+}
+
+function asist_lista(){
+  var ps = asCuenta.piezas;
+  if(!ps.length){ asist_msg('bot', 'La cuenta esta vacia.'); return; }
+  var tt = pres_totales(ps);
+  var html = ps.map(function(p, i){ return (i+1)+'. '+pn_esc(pz_desc(p))+' &middot; <b>'+pn_eur(p.ventaTotal)+'</b>'; }).join('<br>');
+  html += '<div style="margin-top:6px">Total: <b>'+pn_eur(tt.venta)+'</b> sin IVA &middot; '+pn_eur(tt.total)+' con IVA</div>';
+  asist_msg('bot', html, 'Llevas '+ps.length+' pieza'+(ps.length>1?'s':'')+'. Total '+voz_eur(tt.venta)+' sin IVA, '+voz_eur(tt.total)+' con IVA.');
+}
+
+// ---- presupuestos del historial: guardar, cargar y unir ----
+function asist_crearPres(cliente, clienteId, obra, lista){
+  var t = pres_totales(lista);
+  if(!clienteId){
+    var ex = clientes.find(function(c){ return (c.nombre||'').toLowerCase()===cliente.toLowerCase(); });
+    if(ex) clienteId = ex.id;
+    else { clienteId = 'cli'+Date.now(); clientes.push({id:clienteId, nombre:cliente, direccion:'', telefono:'', tipo:'cliente'}); }
+  }
+  var hf = 0, hi = 0, ot = 0;
+  lista.forEach(function(pz){ hf += (pz.hfab||0)*(pz.cantidad||1); hi += (pz.hinst||0)*(pz.cantidad||1); ot += ((pz.accVenta||0)+(pz.otros||0))*(pz.cantidad||1); });
+  var pres = {
+    id:'p'+Date.now(), fecha:new Date().toISOString(), cliente:cliente, clienteId:clienteId, obra:obra, estado:'pendiente',
+    piezasPresupuesto:lista, porPieza:true, ivaIncl:true, hfab:hf, hinst:hi, otros:ot,
+    base:t.venta, total:t.total, costeReal:t.coste, beneficio:t.beneficio
+  };
+  historialPresupuestos.unshift(pres);
+  guardar();
+  try{ hist_render(); }catch(e){}
+  try{ pn_render(); }catch(e){}
+  return pres;
+}
+function asist_clonar(lista){
+  return lista.map(function(z, i){ var c = JSON.parse(JSON.stringify(z)); c.id = 'pz'+Date.now()+'_'+i; return c; });
+}
+function asist_presListo(p){
+  return !!(p && p.origen!=='pvc' && p.piezasPresupuesto && p.piezasPresupuesto.length && p.piezasPresupuesto.every(function(z){ return z.ventaTotal!==undefined && z.desglose; }));
+}
+function asist_nombresDe(t){
+  var u = t.replace(/^.*?\b(une|uneme|unir|junta|juntame|juntalos|fusiona|fusioname|suma|sumame|carga|cargame|abre|abreme|trae|traeme)\b/, ' ');
+  return u.split(/\s+(?:con|y|e|mas)\s+/).map(function(p){
+    return p.replace(/\b(el|la|los|las|presupuestos?|de|del|para|a|al|nombre|ultimos?|dos|tres|mios?|cliente|senor|senora|don|dona|otro)\b/g,' ').replace(/\s+/g,' ').trim();
+  }).filter(function(x){ return x.length>1; });
+}
+function asist_presDe(nombre){
+  var ws = asist_norm(nombre).split(' ').filter(function(w){ return w.length>2; });
+  if(!ws.length) return [];
+  var porCliente = historialPresupuestos.filter(function(p){
+    var c = asist_norm(p.cliente||'');
+    return ws.every(function(w){ return c.indexOf(w)>=0; });
+  });
+  if(porCliente.length) return porCliente;
+  return historialPresupuestos.filter(function(p){
+    var c = asist_norm((p.cliente||'')+' '+(p.obra||''));
+    return ws.every(function(w){ return c.indexOf(w)>=0; });
+  });
+}
+function asist_unir(t){
+  var nombres = asist_nombresDe(t);
+  var p1 = null, p2 = null;
+  if(nombres.length>=2){
+    p1 = asist_presDe(nombres[0])[0] || null;
+    p2 = asist_presDe(nombres[1]).filter(function(x){ return x!==p1; })[0] || null;
+    if(!p1){ asist_msg('bot', 'No encuentro ningun presupuesto de "'+pn_esc(nombres[0])+'".'); return; }
+    if(!p2){ asist_msg('bot', 'No encuentro ningun presupuesto de "'+pn_esc(nombres[1])+'".'); return; }
+  } else if(nombres.length===1){
+    var l = asist_presDe(nombres[0]);
+    if(l.length<2){ asist_msg('bot', 'De "'+pn_esc(nombres[0])+'" encuentro '+l.length+' presupuesto'+(l.length===1?'':'s')+'. Para unir necesito dos: "une el presupuesto de Perez con el de Garcia".'); return; }
+    p1 = l[0]; p2 = l[1];
+  } else {
+    asist_msg('bot', 'Dime cuales: "une el presupuesto de Perez con el de Garcia" o "une los dos ultimos presupuestos de Perez".'); return;
+  }
+  if(!asist_presListo(p1) || !asist_presListo(p2)){
+    asist_msg('bot', 'Solo puedo unir presupuestos de aluminio hechos pieza a pieza (no los de PVC ni los de formato antiguo). Abrelos en el Historial.'); return;
+  }
+  var lista = asist_clonar(p1.piezasPresupuesto.concat(p2.piezasPresupuesto));
+  var etq = function(p){ return p.cliente+((p.obra && p.obra!=='Presupuesto por voz') ? ' ('+p.obra+')' : ''); };
+  var obra = 'Union: '+etq(p1)+' + '+etq(p2);
+  var nuevo = asist_crearPres(p1.cliente, p1.clienteId, obra, lista);
+  asCuenta = {piezas:asist_clonar(lista), ultimo:null, foco:'pieza', cliente:p1.cliente};
+  cuenta_guardar();
+  asist_msg('bot', 'He unido el de <b>'+pn_esc(p1.cliente)+'</b>'+(p1.obra?' ('+pn_esc(p1.obra)+')':'')+' ['+pn_eur(p1.total)+'] con el de <b>'+pn_esc(p2.cliente)+'</b>'+(p2.obra?' ('+pn_esc(p2.obra)+')':'')+' ['+pn_eur(p2.total)+'].<br>Nuevo presupuesto pendiente a nombre de '+pn_esc(p1.cliente)+': <b>'+pn_eur(nuevo.base)+' sin IVA</b> &middot; '+pn_eur(nuevo.total)+' con IVA, '+lista.length+' piezas.<div class="ts">Los dos originales no se tocan. Tambien te lo he dejado cargado en la cuenta.</div>',
+    'Unidos. El nuevo presupuesto sale a '+voz_eur(nuevo.base)+' sin IVA, '+voz_eur(nuevo.total)+' con IVA.');
+}
+function asist_cargarPres(t){
+  var nombres = asist_nombresDe(t);
+  if(!nombres.length){ asist_msg('bot', 'Dime de quien: "carga el presupuesto de Perez".'); return; }
+  var p = asist_presDe(nombres[0])[0];
+  if(!p){ asist_msg('bot', 'No encuentro ningun presupuesto de "'+pn_esc(nombres[0])+'".'); return; }
+  if(!asist_presListo(p)){ asist_msg('bot', 'Ese presupuesto (PVC o formato antiguo) no se puede cargar en la cuenta. Total: '+pn_eur(p.total)+' con IVA.'); return; }
+  asCuenta = {piezas:asist_clonar(p.piezasPresupuesto), ultimo:null, foco:'pieza', cliente:p.cliente};
+  cuenta_guardar();
+  var tt = pres_totales(asCuenta.piezas);
+  asist_msg('bot', 'Cargado el presupuesto de <b>'+pn_esc(p.cliente)+'</b>'+(p.obra?' ('+pn_esc(p.obra)+')':'')+': '+asCuenta.piezas.length+' pieza'+(asCuenta.piezas.length>1?'s':'')+', '+pn_eur(tt.venta)+' sin IVA &middot; '+pn_eur(tt.total)+' con IVA. Ya puedes sumar, quitar IVA o anadir piezas.',
+    'Cargado. '+voz_eur(tt.venta)+' sin IVA.');
+}
+function asist_guardarCuenta(texto, t){
+  if(!asCuenta.piezas.length){ asist_msg('bot', 'No hay piezas en la cuenta para guardar.'); return; }
+  var idx = /(ultim|penultim|pieza|primer|segund|tercer)/.test(t) ? asist_indices(t) : null;
+  if(!idx) idx = asist_rango(0, asCuenta.piezas.length);
+  var nombre = '';
+  var m = String(texto).match(/(?:\bde\b|\bpara\b|a nombre de)\s+(?:el\s+|la\s+|los\s+|las\s+)?(?:cliente\s+)?([^,.;!?]+)$/i);
+  if(m) nombre = m[1].trim();
+  if(/^(presupuesto|la ultima|las? \w+ ultimas?|pieza)/i.test(nombre)) nombre = '';
+  if(!nombre && asCuenta.cliente) nombre = asCuenta.cliente;
+  if(!nombre){ try{ nombre = (prompt('A nombre de que cliente lo guardo?', '')||'').trim(); }catch(e){} }
+  if(!nombre){ asist_msg('bot', 'Dime a nombre de quien: "guardalo como presupuesto de Perez".'); return; }
+  nombre = nombre.charAt(0).toUpperCase()+nombre.slice(1);
+  var lista = asist_clonar(idx.map(function(i){ return asCuenta.piezas[i]; }));
+  var pres = asist_crearPres(nombre, null, 'Presupuesto por voz', lista);
+  var quedan = asCuenta.piezas.filter(function(p, i){ return idx.indexOf(i)<0; });
+  asCuenta = {piezas:quedan, ultimo:null, foco:'pieza', cliente:''};
+  cuenta_guardar();
+  asist_msg('bot', 'Guardado en el Historial: presupuesto de <b>'+pn_esc(nombre)+'</b>, '+lista.length+' pieza'+(lista.length>1?'s':'')+', <b>'+pn_eur(pres.base)+' sin IVA</b> &middot; '+pn_eur(pres.total)+' con IVA. El PDF lo sacas desde el Historial.<div class="ts">'+(quedan.length ? 'En la cuenta quedan '+quedan.length+' pieza'+(quedan.length>1?'s':'')+' sin guardar.' : 'He vaciado la cuenta para el siguiente. Para volver a este: "carga el presupuesto de '+pn_esc(nombre)+'".')+'</div>',
+    'Guardado el presupuesto de '+nombre+': '+voz_eur(pres.total)+' con IVA.');
+}
+
+// ==== AGENTE v75: notas y recordatorios con fecha ====
+var AS_DIAS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+var AS_DIAS_TXT = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+var AS_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function asist_fecha(t){
+  var hoy = new Date(); hoy.setHours(12,0,0,0);
+  var d = null, m;
+  var sinMan = t.replace(/\b(por|de|a|en) la manana\b/g, ' ');
+  if(/pasado manana/.test(sinMan)){ d = new Date(hoy); d.setDate(d.getDate()+2); }
+  else if(/\bmanana\b/.test(sinMan)){ d = new Date(hoy); d.setDate(d.getDate()+1); }
+  else if(/\bhoy\b/.test(t)){ d = new Date(hoy); }
+  else if((m = t.match(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/))){
+    d = new Date(hoy);
+    var diff = (AS_DIAS.indexOf(m[1]) - d.getDay() + 7) % 7;
+    if(diff===0) diff = 7;
+    d.setDate(d.getDate()+diff);
+  }
+  else if((m = t.match(/\b(?:el|dia|para el)\s+(\d{1,2})(?:\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre))?\b/))){
+    var dd = parseInt(m[1],10);
+    if(dd>=1 && dd<=31){
+      var mes = m[2] ? AS_MESES.indexOf(m[2]) : hoy.getMonth();
+      d = new Date(hoy.getFullYear(), mes, dd, 12);
+      if(d.getTime() < hoy.getTime()-3600000){ if(m[2]) d.setFullYear(d.getFullYear()+1); else d.setMonth(d.getMonth()+1); }
+    }
+  }
+  else if((m = t.match(/\b(?:en|dentro de)\s+(\d+|un|una|dos|tres|cuatro|cinco|seis|siete)\s+(dias?|semanas?)\b/))){
+    d = new Date(hoy); d.setDate(d.getDate() + asist_cant(m[1])*(/semana/.test(m[2]) ? 7 : 1));
+  }
+  else if(/(la semana que viene|la proxima semana|la semana proxima)/.test(t)){
+    d = new Date(hoy); var df = (1 - d.getDay() + 7) % 7; if(df===0) df = 7; d.setDate(d.getDate()+df);
+  }
+  if(!d) return null;
+  var hora = '';
+  var mh = t.match(/\ba las? (\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?:[:.h](\d{2})|\s+y\s+(media|cuarto)|\s+(menos cuarto))?(?:\s*(?:de la|por la)\s*(manana|tarde|noche))?/);
+  if(mh){
+    var hh = asist_cant(mh[1]), mi = mh[2] ? parseInt(mh[2],10) : (mh[3]==='media' ? 30 : (mh[3]==='cuarto' ? 15 : 0));
+    if(mh[4]){ hh -= 1; mi = 45; }
+    if((mh[5]==='tarde' || mh[5]==='noche') && hh<12) hh += 12;
+    if(!mh[5] && hh>=1 && hh<=7) hh += 12;
+    if(hh>=0 && hh<=23) hora = String(hh).padStart(2,'0')+':'+String(mi).padStart(2,'0');
+  }
+  return {fecha:fechaLocalStr(d), hora:hora};
+}
+function asist_diaTxt(f){
+  var d = new Date(f+'T12:00:00');
+  var hoy = fechaLocalStr(), man = new Date(); man.setDate(man.getDate()+1);
+  if(f===hoy) return 'hoy';
+  if(f===fechaLocalStr(man)) return 'mañana';
+  return AS_DIAS_TXT[d.getDay()]+' '+d.getDate()+' de '+AS_MESES[d.getMonth()];
+}
+function asist_notasOrden(){
+  return notasPendientes.slice().sort(function(a,b){ return String(a.fechaCreada||'').localeCompare(String(b.fechaCreada||'')); });
+}
+function asist_nota(texto){
+  var det = String(texto).replace(/^\s*(ap[uú]ntame|apunta|an[oó]tame|anota|nota|recu[eé]rdame|recuerda|toma nota|guarda una nota|guarda nota|apuntar)(\s+(que|de que|en (la )?(memoria|notas|agenda)))?\s*[:,]?\s*/i, '').trim();
+  if(!det){ asist_msg('bot', 'Dime que apunto, por ejemplo: "apunta llamar a Distecglass el lunes a las 10".'); return; }
+  var t = asist_norm(det);
+  var tipo = /presupuest/.test(t) ? 'presupuestar' : (/\bmedi(r|cion|das)\b|asesor/.test(t) ? 'medir' : (/instal|coloc|montar/.test(t) ? 'instalar' : (/arregl|repar/.test(t) ? 'arreglar' : (/fabric|cortar/.test(t) ? 'fabricar' : 'recordatorio'))));
+  var mc = det.match(/\b(?:a|para|con|de|del)\s+(?:el\s+|la\s+)?([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ]+)?)/);
+  var cliente = mc ? mc[1] : '';
+  var mt = det.match(/(\d[\d\s]{7,10}\d)/);
+  var tel = mt ? mt[1].replace(/\s/g,'') : '';
+  var f = asist_fecha(t);
+  var detTxt = det.charAt(0).toUpperCase()+det.slice(1);
+  if(f){
+    agendaCitas.push({id:'ag'+Date.now(), tipo:tipo, cliente:cliente||'Recordatorio', fecha:f.fecha, hora:f.hora, notas:detTxt+(tel?' · Tel: '+tel:''), origen:'voz'});
+    guardar();
+    try{ ag_render(); }catch(e){}
+    try{ pn_render(); }catch(e){}
+    asist_msg('bot', 'Apuntado en la Agenda para <b>'+asist_diaTxt(f.fecha)+(f.hora?' a las '+f.hora:'')+'</b>: '+pn_esc(detTxt)+(tipo!=='recordatorio'?' <span class="ts">('+ag_tipoLabel(tipo)+')</span>':''),
+      'Apuntado para '+asist_diaTxt(f.fecha)+(f.hora?' a las '+f.hora:'')+'.');
+    return;
+  }
+  notasPendientes.push({id:'nt'+Date.now(), cliente:cliente||'Recordatorio', telefono:tel, tipo:tipo, detalles:detTxt, fechaCreada:new Date().toISOString()});
+  guardar();
+  try{ nota_render(); }catch(e){}
+  try{ pn_render(); }catch(e){}
+  var num = asist_notasOrden().length;
+  asist_msg('bot', 'Apuntado en Notas (nota '+num+', sin fecha): '+pn_esc(detTxt)+'<div class="ts">Si quieres que salga en la agenda, dime el dia: "apunta ... el jueves".</div>', 'Apuntado. Es la nota '+num+'.');
+}
+function asist_notasLeer(t){
+  var ns = asist_notasOrden();
+  var hoy = fechaLocalStr(), d7 = new Date(); d7.setDate(d7.getDate()+7);
+  var lim = fechaLocalStr(d7);
+  var prox = agendaCitas.filter(function(a){ return a.fecha>=hoy && a.fecha<=lim; })
+    .sort(function(a,b){ return (a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')); });
+  if(!ns.length && !prox.length){ asist_msg('bot', 'No tienes notas pendientes ni nada en la agenda esta semana.'); return; }
+  var h = '', plain = '';
+  if(ns.length){
+    h += '<b>Notas sin fecha ('+ns.length+')</b><br>'+ns.map(function(n, i){ return (i+1)+'. '+pn_esc(n.detalles || n.cliente)+(n.cliente && n.cliente!=='Recordatorio' && (n.detalles||'').indexOf(n.cliente)<0 ? ' <span class="ts">('+pn_esc(n.cliente)+')</span>' : ''); }).join('<br>');
+    plain += 'Tienes '+ns.length+' nota'+(ns.length>1?'s':'')+'. '+ns.slice(0,3).map(function(n, i){ return (i+1)+': '+(n.detalles||n.cliente); }).join('. ')+'. ';
+  }
+  if(prox.length){
+    h += (h?'<br><br>':'')+'<b>Agenda proximos 7 dias ('+prox.length+')</b><br>'+prox.map(function(a){ return asist_diaTxt(a.fecha)+(a.hora?' '+a.hora:'')+' &middot; '+pn_esc(ag_tipoLabel(a.tipo))+' &middot; '+pn_esc(a.tipo==='recordatorio' ? (a.notas||a.cliente) : a.cliente+(a.notas?' - '+a.notas:'')); }).join('<br>');
+    plain += 'En la agenda de esta semana tienes '+prox.length+' cosa'+(prox.length>1?'s':'')+'.';
+  }
+  if(ns.length) h += '<div class="ts" style="margin-top:6px">Para quitar una: "borra la nota 2".</div>';
+  asist_msg('bot', h, plain);
+}
+function asist_notaBorrar(t){
+  var ns = asist_notasOrden();
+  if(!ns.length){ asist_msg('bot', 'No hay notas sin fecha.'); return; }
+  var i = -1, m;
+  if(/ultima/.test(t)) i = ns.length-1;
+  else if(/primera/.test(t)) i = 0;
+  else if(/segunda/.test(t)) i = 1;
+  else if(/tercera/.test(t)) i = 2;
+  else if((m = t.match(/nota\s*(?:numero\s*)?(\d+|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/) || t.match(/\b(\d+)\b/))) i = asist_cant(m[1])-1;
+  if(i<0 || i>=ns.length){ asist_msg('bot', 'Dime que numero de nota: "borra la nota 2". Tienes '+ns.length+'.'); return; }
+  var nt = ns[i];
+  notasPendientes = notasPendientes.filter(function(x){ return x.id!==nt.id; });
+  guardar();
+  try{ nota_render(); }catch(e){}
+  try{ pn_render(); }catch(e){}
+  asist_msg('bot', 'Quitada la nota '+(i+1)+': '+pn_esc(nt.detalles||nt.cliente)+'.', 'Quitada la nota '+(i+1)+'.');
+}
+function asist_agenda(t){
+  var f = asist_fecha(t);
+  var fecha = f ? f.fecha : fechaLocalStr();
+  var citas = agendaCitas.filter(function(a){ return a.fecha===fecha; }).sort(function(a,b){ return (a.hora||'').localeCompare(b.hora||''); });
+  var etq = asist_diaTxt(fecha);
+  if(!citas.length){ asist_msg('bot', 'No tienes nada en la agenda para '+etq+'.'); return; }
+  var lineas = citas.map(function(a){ return (a.hora ? a.hora+' ' : '')+pn_esc(a.tipo==='recordatorio' ? (a.notas||a.cliente) : a.cliente+' - '+ag_tipoLabel(a.tipo)+(a.notas?' ('+a.notas+')':'')); });
+  asist_msg('bot', 'Agenda de '+etq+':<br>'+lineas.join('<br>'), 'Para '+etq+' tienes '+citas.length+' cosa'+(citas.length>1?'s':'')+'. '+citas.slice(0,3).map(function(a){ return (a.hora?'A las '+a.hora+', ':'')+(a.tipo==='recordatorio' ? (a.notas||a.cliente) : ag_tipoLabel(a.tipo)+' con '+a.cliente); }).join('. ')+'.');
+}
+
+// ==== AGENTE v75: ayuda, Siri y orden desde la URL ====
+function asist_ayuda(){
+  var h = '<b>Piezas</b> (salen con tus tarifas, igual que Nuevo presupuesto):<br>'+
+    '&middot; corredera 2 hojas 1400 por 1200 climalit con persiana<br>'+
+    '&middot; abatible 2 hojas 1200 por 1100 madera carglass obra nueva<br>'+
+    '&middot; oscilobatiente 1 hoja 600 por 800 con fijo superior de 400<br>'+
+    '&middot; puerta 1 hoja 900 por 2100 con zocalo &middot; marco fijo 1000 por 800 en 2 partes<br>'+
+    '&middot; persiana doble 1800 por 1300 &middot; 3 ventanas iguales ... &middot; sin colocacion &middot; 2 horas de colocacion<br>'+
+    '<b>Calculadora</b>:<br>'+
+    '&middot; suma las dos ultimas &middot; suma la 1 y la 3 &middot; total<br>'+
+    '&middot; quitale el IVA a la ultima &middot; ponle el IVA al resultado &middot; quitale el IVA a 1210<br>'+
+    '&middot; multiplica la ultima por 3 &middot; hazle un 10 % de descuento a la ultima<br>'+
+    '&middot; borra la ultima &middot; borra la pieza 2 &middot; borra todo &middot; que llevo<br>'+
+    '<b>Presupuestos</b>:<br>'+
+    '&middot; guardalo como presupuesto de Perez &middot; carga el presupuesto de Garcia<br>'+
+    '&middot; une el presupuesto de Perez con el de Garcia<br>'+
+    '<b>Notas</b>:<br>'+
+    '&middot; apunta llamar a Distecglass el lunes a las 10 (va a la Agenda)<br>'+
+    '&middot; apunta comprar tornillos 4x40 (va a Notas) &middot; que tengo pendiente &middot; borra la nota 2<br>'+
+    '<b>Otros</b>: que tengo manana &middot; que hay que pedir &middot; trabajos pendientes &middot; a quien tengo que avisar &middot; repite';
+  asist_msg('bot', h, 'Puedo calcular piezas, sumar, quitar o poner el IVA, unir presupuestos y apuntar notas. Tienes los ejemplos en pantalla.');
+}
+function asist_siriRender(){
+  var el = document.getElementById('as-siri');
+  if(!el) return;
+  var url = location.origin + location.pathname + '?cmd=';
+  el.innerHTML = '<ol style="padding-left:18px;line-height:1.7;font-size:13.5px">'+
+    '<li>Abre la app <b>Atajos</b> y pulsa <b>+</b>.</li>'+
+    '<li>Anade la accion <b>Dictar texto</b> (idioma: Espanol; dejar de escuchar: tras una pausa).</li>'+
+    '<li>Anade <b>Codificar URL</b> (entrada: Texto dictado).</li>'+
+    '<li>Anade <b>Abrir URL</b>, pega esta direccion y justo detras inserta la variable <i>URL codificada</i>:'+
+      '<div class="mono" style="white-space:normal;word-break:break-all;background:var(--bg3);padding:8px;border-radius:8px;margin:6px 0">'+pn_esc(url)+'</div>'+
+      '<button class="btn btn-sm" onclick="asist_copiarSiri()">Copiar direccion</button></li>'+
+    '<li>Ponle de nombre <b>Taller</b>. Ya puedes decir <i>"Oye Siri, Taller"</i> y despues la orden.</li></ol>'+
+    '<p class="ts">La respuesta sale en pantalla. Si no la oyes, pulsa el altavoz (el iPhone a veces no deja hablar a una web hasta que la tocas). Si subes una version nueva con otro nombre, cambia tambien la direccion del atajo.</p>';
+}
+function asist_copiarSiri(){
+  var url = location.origin + location.pathname + '?cmd=';
+  try{ navigator.clipboard.writeText(url); alert('Direccion copiada.'); }
+  catch(e){ prompt('Copia esta direccion:', url); }
+}
+function agente_cmdUrl(){
+  var cmd = '';
+  try{
+    var u = new URL(location.href);
+    cmd = u.searchParams.get('cmd') || '';
+    if(!cmd && location.hash.indexOf('#cmd=')===0) cmd = decodeURIComponent(location.hash.slice(5));
+  }catch(e){}
+  return String(cmd||'').trim();
+}
+function agente_ejecutarPendiente(){
+  if(!_cmdPend) return;
+  var c = _cmdPend; _cmdPend = '';
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  var v = document.getElementById('as-voz'); if(v) v.checked = true;
+  try{ sp('asistente'); }catch(e){}
+  asist_ejecutar(c);
 }
 
 
@@ -7107,6 +7769,8 @@ window.onload = function(){
   document.getElementById('hdate').textContent = d.getDate()+' '+meses[d.getMonth()]+' '+d.getFullYear();
 
   cargarLocal();
+  cuenta_cargar();
+  log_cargar();
   hist_autoRechazar();
   wiz_renderProducto();
   wiz_renderDots();
@@ -7127,6 +7791,13 @@ window.onload = function(){
   var saved;
   try{ saved = sessionStorage.getItem('portal'); }catch(e){}
   if(saved){ entrar(saved); }
+  _cmdPend = agente_cmdUrl();
+  if(_cmdPend){
+    try{ sessionStorage.setItem('portal','oficina'); }catch(e){}
+    entrar('oficina');
+    sp('asistente');
+    setTimeout(agente_ejecutarPendiente, 9000);
+  }
 
   avisos_render();
   setTimeout(backup_recordatorio, 4000);
